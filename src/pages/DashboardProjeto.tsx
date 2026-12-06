@@ -23,23 +23,28 @@ import { EquipeCard } from '@/components/dashboard/EquipeCard';
 import { GerenciarMembrosModal } from '@/components/dashboard/GerenciarMembrosModal';
 import { MovimentacaoItem, MovimentacoesCard } from '@/components/dashboard/MovimentacoesCard';
 import {
-  buscarExtratoEmprestimos,
   buscarProjetoPorId,
-  desassociarMembroProjeto,
-  EmprestimoResDto,
-  ExtratoEmprestimoResDto,
   gerarRelatorioPdfProjeto,
-  ItemOrcamentoResDto,
+  ProjetoResDto,
+} from '@/services/projetos';
+import { ItemOrcamentoResDto, listarItensOrcamento } from '@/services/orcamento';
+import {
+  desassociarMembroProjeto,
+  listarMembrosProjeto,
+  VinculoResponseDto,
+} from '@/services/membros';
+import {
   LancamentoDespesaResDto,
   listarDespesasProjeto,
-  listarEmprestimosProjeto,
-  listarItensOrcamento,
-  listarMembrosProjeto,
   listarRemessasProjeto,
-  ProjetoResDto,
   RemessaResDto,
-  VinculoResponseDto,
-} from '@/services/api';
+} from '@/services/movimentacoes';
+import {
+  buscarExtratoEmprestimos,
+  EmprestimoResDto,
+  ExtratoEmprestimoResDto,
+  listarEmprestimosProjeto,
+} from '@/services/emprestimos';
 import { formatCurrencyBRL, formatVigencia } from '@/utils/formatters';
 import { getProjectPermissions, resolveUserRoleInProject } from '@/utils/permissions';
 

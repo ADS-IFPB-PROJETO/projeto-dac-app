@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Topbar } from '@/components/layout/Topbar';
 import { ProjetoCard, ProjetoCardItem, ProjetoStatus } from '@/components/projetos/ProjetoCard';
 import { Button } from '@/components/ui/Button';
-import { listarProjetos } from '@/services/api';
+import { listarProjetos } from '@/services/projetos';
 
 type VinculoTab = 'meus' | 'membro';
 type StatusFilter = 'Todos' | ProjetoStatus;

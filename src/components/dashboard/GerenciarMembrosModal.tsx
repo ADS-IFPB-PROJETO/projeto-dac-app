@@ -17,7 +17,7 @@ import {
   PapelProjeto,
   UsuarioResumoDto,
   VinculoResponseDto,
-} from '@/services/api';
+} from '@/services/membros';
 
 interface GerenciarMembrosModalProps {
   isOpen: boolean;

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { UserPlus, Trash2, Users, Check, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { PapelProjeto, VinculoResponseDto } from '@/services/api';
+import { PapelProjeto, VinculoResponseDto } from '@/services/membros';
 
 interface EquipeCardProps {
   membros: VinculoResponseDto[];

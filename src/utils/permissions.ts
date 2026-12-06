@@ -1,4 +1,5 @@
-import { PapelProjeto, ProjetoResDto, VinculoResponseDto } from '@/services/api';
+import { PapelProjeto, VinculoResponseDto } from '@/services/membros';
+import { ProjetoResDto } from '@/services/projetos';
 
 export interface ProjectPermissions {
   papel: PapelProjeto;
