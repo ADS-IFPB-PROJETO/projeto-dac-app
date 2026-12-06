@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/Button';
 import { KpiCard, KpiTone } from '@/components/dashboard/KpiCard';
 import { DonutChart, DonutSlice } from '@/components/dashboard/DonutChart';
 import { EquipeCard } from '@/components/dashboard/EquipeCard';
+import { GerenciarMembrosModal } from '@/components/dashboard/GerenciarMembrosModal';
 import { MovimentacaoItem, MovimentacoesCard } from '@/components/dashboard/MovimentacoesCard';
 import {
   buscarExtratoEmprestimos,
@@ -215,7 +216,7 @@ function DashboardSkeleton() {
 /**
  * T05 - Dashboard do Projeto (/projetos/:id)
  */
-export function DashboardProjeto() {
+export function DashboardProjeto({ initialOpenMembros = false }: { initialOpenMembros?: boolean } = {}) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
@@ -223,6 +224,7 @@ export function DashboardProjeto() {
   const [usingMock, setUsingMock] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
+  const [membrosModalOpen, setMembrosModalOpen] = useState(initialOpenMembros);
 
   const [projeto, setProjeto] = useState<ProjetoResDto | null>(null);
   const [itens, setItens] = useState<ItemOrcamentoResDto[]>([]);
@@ -748,7 +750,7 @@ export function DashboardProjeto() {
               <EquipeCard
                 membros={membros}
                 canManageTeam={permissions.canManageProject}
-                onAddMember={() => navigate(`/projetos/${id}/membros`)}
+                onAddMember={() => setMembrosModalOpen(true)}
                 onRemoveMember={handleRemoveMember}
               />
 
@@ -758,6 +760,18 @@ export function DashboardProjeto() {
           </div>
         )}
       </main>
+
+      {id && (
+        <GerenciarMembrosModal
+          isOpen={membrosModalOpen && permissions.canManageProject}
+          projetoId={id}
+          projetoNome={projeto?.nome}
+          membros={membros}
+          usingMock={usingMock}
+          onClose={() => setMembrosModalOpen(false)}
+          onMembrosChange={setMembros}
+        />
+      )}
     </div>
   );
 }

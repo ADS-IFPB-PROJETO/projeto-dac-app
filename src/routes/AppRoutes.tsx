@@ -23,6 +23,10 @@ export function AppRoutes() {
           <Route path="/projetos/novo" element={<CadastroProjeto />} />
           <Route path="/projetos/:id/editar" element={<CadastroProjeto />} />
           <Route path="/projetos/:id" element={<DashboardProjeto />} />
+          <Route
+            path="/projetos/:id/membros"
+            element={<DashboardProjeto initialOpenMembros />}
+          />
           <Route path="/projetos/:id/orcamento" element={<OrcamentoProjeto />} />
           <Route
             path="/projetos/:id/movimentacoes/nova"
