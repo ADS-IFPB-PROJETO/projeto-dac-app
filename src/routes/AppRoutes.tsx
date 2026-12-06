@@ -5,6 +5,7 @@ import { EmprestimosProjeto } from "@/pages/EmprestimosProjeto";
 import { Login } from "@/pages/Login";
 import { NovaMovimentacao } from "@/pages/NovaMovimentacao";
 import { OrcamentoProjeto } from "@/pages/OrcamentoProjeto";
+import { Perfil } from "@/pages/Perfil";
 import { ProjetosHub } from "@/pages/ProjetosHub";
 import { PrivateRoute } from "@/components/layout/PrivateRoute";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
@@ -31,6 +32,7 @@ export function AppRoutes() {
             path="/projetos/:id/emprestimos"
             element={<EmprestimosProjeto />}
           />
+          <Route path="/perfil" element={<Perfil />} />
         </Route>
 
         {/* Fallback */}
