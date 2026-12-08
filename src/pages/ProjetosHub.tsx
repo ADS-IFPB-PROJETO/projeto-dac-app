@@ -5,12 +5,29 @@ import { Topbar } from '@/components/layout/Topbar';
 import { ProjetoCard, ProjetoCardItem, ProjetoStatus } from '@/components/projetos/ProjetoCard';
 import { Button } from '@/components/ui/Button';
 import { listarProjetos } from '@/services/projetos';
+import { api } from '@/services/api';
 
 type VinculoTab = 'meus' | 'membro';
 type StatusFilter = 'Todos' | ProjetoStatus;
 type SortOrder = 'recentes' | 'antigos' | 'vigencia';
 
-const CURRENT_USER_ID = 1;
+function getFallbackUserId(): number {
+  if (typeof window === 'undefined') return 1;
+  const token = localStorage.getItem('@orca:token');
+  if (!token) return 1;
+  try {
+    const parts = token.split('.');
+    if (parts.length < 2) return 1;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const payload = JSON.parse(atob(base64)) as { id?: number; userId?: number; sub?: string };
+    if (typeof payload.id === 'number') return payload.id;
+    if (typeof payload.userId === 'number') return payload.userId;
+    if (payload.sub && /^\d+$/.test(payload.sub)) return Number(payload.sub);
+    return 1;
+  } catch {
+    return 1;
+  }
+}
 
 const MOCK_PROJETOS: ProjetoCardItem[] = [
   {
@@ -94,6 +111,7 @@ export function ProjetosHub() {
   const [sortOrder, setSortOrder] = useState<SortOrder>('recentes');
 
   const [projetos, setProjetos] = useState<ProjetoCardItem[]>(MOCK_PROJETOS);
+  const [currentUserId, setCurrentUserId] = useState<number>(() => getFallbackUserId());
   const [loading, setLoading] = useState(true);
   const [usingMock, setUsingMock] = useState(false);
 
@@ -103,8 +121,15 @@ export function ProjetosHub() {
     async function carregar() {
       try {
         setLoading(true);
-        const res = await listarProjetos();
+        const [res, meRes] = await Promise.all([
+          listarProjetos(),
+          api.get<{ id: number }>('/v1/usuarios/me').catch(() => null),
+        ]);
         if (!isMounted) return;
+
+        if (meRes?.data?.id) {
+          setCurrentUserId(meRes.data.id);
+        }
 
         if (res?.content && res.content.length > 0) {
           const itens: ProjetoCardItem[] = res.content.map((p) => ({
@@ -139,9 +164,9 @@ export function ProjetosHub() {
     return projetos
       .filter((p) => {
         if (tab === 'meus') {
-          return p.usuarioId === CURRENT_USER_ID;
+          return p.usuarioId === currentUserId;
         }
-        return p.usuarioId !== CURRENT_USER_ID;
+        return p.usuarioId !== currentUserId;
       })
       .filter((p) => {
         if (statusFilter === 'Todos') return true;
@@ -164,7 +189,7 @@ export function ProjetosHub() {
         }
         return 0;
       });
-  }, [projetos, tab, search, statusFilter, sortOrder]);
+  }, [projetos, tab, search, statusFilter, sortOrder, currentUserId]);
 
   return (
     <div className="min-h-screen bg-[#ECF6F4] flex flex-col">
