@@ -15,7 +15,6 @@ import { Topbar } from '@/components/layout/Topbar';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import {
-  buscarUsuarioPorBusca,
   getDecodedUserFromToken,
   logoutUsuario,
   redefinirSenhaComToken,
@@ -65,27 +64,25 @@ export function Perfil() {
 
     async function loadProfile() {
       setLoadingUser(true);
-      const decoded = getDecodedUserFromToken();
-      if (decoded.nome) setNome(decoded.nome);
-      if (decoded.email) setEmail(decoded.email);
-      if (decoded.id) setUserId(decoded.id);
-
-      if (decoded.email) {
-        try {
-          const matches = await buscarUsuarioPorBusca(decoded.email);
-          const found =
-            matches.find((u) => u.email.toLowerCase() === decoded.email?.toLowerCase()) ??
-            matches[0];
-          if (active && found) {
-            setUserId(found.id);
-            setNome(found.nome);
-            setEmail(found.email);
-          }
-        } catch {
-          // Mantém dados decodificados do JWT caso a busca falhe
+      try {
+        const { data } = await api.get<{ id: number; nome: string; email: string }>(
+          '/v1/usuarios/me'
+        );
+        if (active && data) {
+          setUserId(data.id);
+          setNome(data.nome);
+          setEmail(data.email);
         }
+      } catch {
+        const decoded = getDecodedUserFromToken();
+        if (active) {
+          if (decoded.nome) setNome(decoded.nome);
+          if (decoded.email && !/^\d+$/.test(decoded.email)) setEmail(decoded.email);
+          if (decoded.id) setUserId(decoded.id);
+        }
+      } finally {
+        if (active) setLoadingUser(false);
       }
-      if (active) setLoadingUser(false);
     }
 
     loadProfile();
