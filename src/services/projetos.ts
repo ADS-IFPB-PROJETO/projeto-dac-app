@@ -61,6 +61,24 @@ export async function atualizarProjeto(
   return response.data;
 }
 
+export interface PapelUsuarioResponseDto {
+  papel: 'OWNER' | 'MEMBER' | 'VIEWER' | null;
+  isMembro: boolean;
+}
+
+export async function buscarMeuPapelProjeto(
+  idProjeto: number | string
+): Promise<PapelUsuarioResponseDto> {
+  const response = await api.get<PapelUsuarioResponseDto>(
+    `/v1/projetos/${idProjeto}/meu-papel`
+  );
+  return response.data;
+}
+
+export async function deletarProjeto(idProjeto: number | string): Promise<void> {
+  await api.delete(`/v1/projetos/${idProjeto}`);
+}
+
 export async function gerarRelatorioPdfProjeto(
   idProjeto: number | string,
   filtro: RelatorioPdfFiltroReq
