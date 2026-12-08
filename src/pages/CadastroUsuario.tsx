@@ -2,16 +2,25 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { cadastrarUsuario } from "@/services/auth";
 import {
-    AlertCircle,
-    CheckCircle2,
-    Eye,
-    EyeOff,
-    LockKeyhole,
-    Mail,
-    UserRound,
+  AlertCircle,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  LockKeyhole,
+  Mail,
+  UserRound,
 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+
+function formatarCpf(valor: string): string {
+  const digits = valor.replace(/\D/g, "").slice(0, 11);
+  if (digits.length <= 3) return digits;
+  if (digits.length <= 6) return `${digits.slice(0, 3)}.${digits.slice(3)}`;
+  if (digits.length <= 9)
+    return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6)}`;
+  return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9)}`;
+}
 
 export function CadastroUsuario() {
   const navigate = useNavigate();
@@ -141,9 +150,9 @@ export function CadastroUsuario() {
             type="text"
             inputMode="numeric"
             autoComplete="off"
-            placeholder="Somente números"
+            placeholder="000.000.000-00"
             value={cpf}
-            onChange={(event) => setCpf(event.target.value)}
+            onChange={(event) => setCpf(formatarCpf(event.target.value))}
             icon={<UserRound size={16} />}
             className="pl-9"
             required
