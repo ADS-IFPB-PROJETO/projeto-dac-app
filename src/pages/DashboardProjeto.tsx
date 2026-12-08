@@ -10,6 +10,7 @@ import {
   Receipt,
   RefreshCw,
   AlertCircle,
+  Trash2,
   TrendingDown,
   Wallet,
 } from 'lucide-react';
@@ -23,7 +24,9 @@ import { EquipeCard } from '@/components/dashboard/EquipeCard';
 import { GerenciarMembrosModal } from '@/components/dashboard/GerenciarMembrosModal';
 import { MovimentacaoItem, MovimentacoesCard } from '@/components/dashboard/MovimentacoesCard';
 import {
+  buscarMeuPapelProjeto,
   buscarProjetoPorId,
+  deletarProjeto,
   gerarRelatorioPdfProjeto,
   ProjetoResDto,
 } from '@/services/projetos';
@@ -31,6 +34,7 @@ import { ItemOrcamentoResDto, listarItensOrcamento } from '@/services/orcamento'
 import {
   desassociarMembroProjeto,
   listarMembrosProjeto,
+  PapelProjeto,
   VinculoResponseDto,
 } from '@/services/membros';
 import {
@@ -230,10 +234,13 @@ export function DashboardProjeto({ initialOpenMembros = false }: { initialOpenMe
   const [exportingPdf, setExportingPdf] = useState(false);
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const [membrosModalOpen, setMembrosModalOpen] = useState(initialOpenMembros);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deletingProjeto, setDeletingProjeto] = useState(false);
 
   const [projeto, setProjeto] = useState<ProjetoResDto | null>(null);
   const [itens, setItens] = useState<ItemOrcamentoResDto[]>([]);
   const [membros, setMembros] = useState<VinculoResponseDto[]>([]);
+  const [meuPapel, setMeuPapel] = useState<PapelProjeto | null>(null);
   const [despesas, setDespesas] = useState<LancamentoDespesaResDto[]>([]);
   const [remessas, setRemessas] = useState<RemessaResDto[]>([]);
   const [emprestimos, setEmprestimos] = useState<EmprestimoResDto[]>([]);
@@ -253,6 +260,7 @@ export function DashboardProjeto({ initialOpenMembros = false }: { initialOpenMe
       listarRemessasProjeto(id),
       listarEmprestimosProjeto(id),
       buscarExtratoEmprestimos(id),
+      buscarMeuPapelProjeto(id),
     ]);
 
     const projetoResult = results[0];
@@ -265,8 +273,14 @@ export function DashboardProjeto({ initialOpenMembros = false }: { initialOpenMe
       setRemessas(results[4].status === 'fulfilled' ? results[4].value : []);
       setEmprestimos(results[5].status === 'fulfilled' ? results[5].value : []);
       setExtrato(results[6].status === 'fulfilled' ? results[6].value : null);
+      if (results[7].status === 'fulfilled' && results[7].value.isMembro && results[7].value.papel) {
+        setMeuPapel(results[7].value.papel);
+      } else {
+        setMeuPapel(null);
+      }
     } else {
       setUsingMock(true);
+      setMeuPapel(null);
       setProjeto({ ...MOCK_PROJETO, id: Number(id) || 1 });
       setItens(MOCK_ITENS);
       setMembros(MOCK_MEMBROS);
@@ -476,7 +490,32 @@ export function DashboardProjeto({ initialOpenMembros = false }: { initialOpenMe
     }
   }
 
-  const role = useMemo(() => resolveUserRoleInProject(membros, projeto), [membros, projeto]);
+  async function handleDeleteProjeto() {
+    if (!id || !permissions.canManageProject) return;
+    if (usingMock) {
+      setDeleteModalOpen(false);
+      navigate('/projetos', { replace: true });
+      return;
+    }
+
+    setDeletingProjeto(true);
+    setFeedbackError(null);
+    try {
+      await deletarProjeto(id);
+      setDeleteModalOpen(false);
+      navigate('/projetos', { replace: true });
+    } catch {
+      setDeleteModalOpen(false);
+      setFeedbackError('Não foi possível excluir o projeto. Verifique se você é o dono.');
+    } finally {
+      setDeletingProjeto(false);
+    }
+  }
+
+  const role = useMemo(
+    () => meuPapel ?? resolveUserRoleInProject(membros, projeto),
+    [meuPapel, membros, projeto]
+  );
   const permissions = useMemo(() => getProjectPermissions(role), [role]);
 
   const saldoTone: KpiTone = useMemo(() => {
@@ -625,6 +664,17 @@ export function DashboardProjeto({ initialOpenMembros = false }: { initialOpenMe
                         Despesa / Entrada
                       </Button>
                     </>
+                  )}
+
+                  {permissions.canManageProject && (
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      icon={<Trash2 size={16} strokeWidth={1.75} />}
+                      onClick={() => setDeleteModalOpen(true)}
+                    >
+                      Excluir Projeto
+                    </Button>
                   )}
                 </div>
               </div>
@@ -776,6 +826,59 @@ export function DashboardProjeto({ initialOpenMembros = false }: { initialOpenMe
           onClose={() => setMembrosModalOpen(false)}
           onMembrosChange={setMembros}
         />
+      )}
+
+      {deleteModalOpen && permissions.canManageProject && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-projeto-title"
+        >
+          <div className="bg-white border border-[#C6D2D0] rounded-xl max-w-md w-full p-6 shadow-xl space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-full bg-[#DF4F52]/10 text-[#DF4F52] flex items-center justify-center shrink-0">
+                <AlertCircle size={20} />
+              </div>
+              <div className="space-y-1">
+                <h2
+                  id="delete-projeto-title"
+                  className="text-base font-bold text-[#0F273D] font-display"
+                >
+                  Excluir projeto permanentemente?
+                </h2>
+                <p className="text-sm text-[#748598] leading-relaxed">
+                  Você está prestes a excluir{' '}
+                  <strong className="text-[#0F273D]">
+                    {projeto?.nome ?? `Projeto #${id}`}
+                  </strong>
+                  . Esta ação é irreversível e removerá orçamento, movimentações e vínculos
+                  associados.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={deletingProjeto}
+                onClick={() => setDeleteModalOpen(false)}
+              >
+                Cancelar
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                icon={<Trash2 size={15} />}
+                disabled={deletingProjeto}
+                onClick={handleDeleteProjeto}
+              >
+                {deletingProjeto ? 'Excluindo...' : 'Confirmar exclusão'}
+              </Button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -13,8 +13,12 @@ import { Topbar } from '@/components/layout/Topbar';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { buscarProjetoPorId, ProjetoResDto } from '@/services/projetos';
-import { listarMembrosProjeto, VinculoResponseDto } from '@/services/membros';
+import {
+  buscarMeuPapelProjeto,
+  buscarProjetoPorId,
+  ProjetoResDto,
+} from '@/services/projetos';
+import { listarMembrosProjeto, PapelProjeto, VinculoResponseDto } from '@/services/membros';
 import {
   buscarExtratoEmprestimos,
   EmprestimoResDto,
@@ -68,6 +72,7 @@ export function EmprestimosProjeto() {
   const [usingMock, setUsingMock] = useState(false);
   const [projeto, setProjeto] = useState<ProjetoResDto | null>(null);
   const [membros, setMembros] = useState<VinculoResponseDto[]>([]);
+  const [meuPapel, setMeuPapel] = useState<PapelProjeto | null>(null);
   const [emprestimos, setEmprestimos] = useState<EmprestimoResDto[]>([]);
   const [extrato, setExtrato] = useState<ExtratoEmprestimoResDto | null>(null);
 
@@ -96,6 +101,7 @@ export function EmprestimosProjeto() {
       listarMembrosProjeto(id),
       listarEmprestimosProjeto(id),
       buscarExtratoEmprestimos(id),
+      buscarMeuPapelProjeto(id),
     ]);
 
     if (results[0].status === 'fulfilled') {
@@ -104,8 +110,14 @@ export function EmprestimosProjeto() {
       setMembros(results[1].status === 'fulfilled' ? results[1].value : []);
       setEmprestimos(results[2].status === 'fulfilled' ? results[2].value : []);
       setExtrato(results[3].status === 'fulfilled' ? results[3].value : null);
+      if (results[4].status === 'fulfilled' && results[4].value.isMembro && results[4].value.papel) {
+        setMeuPapel(results[4].value.papel);
+      } else {
+        setMeuPapel(null);
+      }
     } else {
       setUsingMock(true);
+      setMeuPapel(null);
       setProjeto({
         id: Number(id) || 1,
         nome: 'Edital PIBIC 2026 - Laboratório de Dados',
@@ -128,7 +140,10 @@ export function EmprestimosProjeto() {
     carregarDados();
   }, [carregarDados]);
 
-  const role = useMemo(() => resolveUserRoleInProject(membros, projeto), [membros, projeto]);
+  const role = useMemo(
+    () => meuPapel ?? resolveUserRoleInProject(membros, projeto),
+    [meuPapel, membros, projeto]
+  );
   const permissions = useMemo(() => getProjectPermissions(role), [role]);
 
   async function handleRegistrarEmprestimo(e: React.FormEvent) {

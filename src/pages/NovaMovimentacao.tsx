@@ -13,9 +13,13 @@ import { Topbar } from '@/components/layout/Topbar';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { buscarProjetoPorId, ProjetoResDto } from '@/services/projetos';
+import {
+  buscarMeuPapelProjeto,
+  buscarProjetoPorId,
+  ProjetoResDto,
+} from '@/services/projetos';
 import { ItemOrcamentoResDto, listarItensOrcamento } from '@/services/orcamento';
-import { listarMembrosProjeto, VinculoResponseDto } from '@/services/membros';
+import { listarMembrosProjeto, PapelProjeto, VinculoResponseDto } from '@/services/membros';
 import { registrarDespesa, registrarRemessa } from '@/services/movimentacoes';
 import { formatCurrencyBRL } from '@/utils/formatters';
 import { getProjectPermissions, resolveUserRoleInProject } from '@/utils/permissions';
@@ -57,6 +61,7 @@ export function NovaMovimentacao() {
   const [projeto, setProjeto] = useState<ProjetoResDto | null>(null);
   const [itens, setItens] = useState<ItemOrcamentoResDto[]>([]);
   const [membros, setMembros] = useState<VinculoResponseDto[]>([]);
+  const [meuPapel, setMeuPapel] = useState<PapelProjeto | null>(null);
 
   const [natureza, setNatureza] = useState<NaturezaMovimentacao>('DESPESA');
   const [valor, setValor] = useState('');
@@ -78,6 +83,7 @@ export function NovaMovimentacao() {
       buscarProjetoPorId(id),
       listarItensOrcamento(id, 100),
       listarMembrosProjeto(id),
+      buscarMeuPapelProjeto(id),
     ]);
 
     if (results[0].status === 'fulfilled') {
@@ -85,8 +91,14 @@ export function NovaMovimentacao() {
       setProjeto(results[0].value);
       setItens(results[1].status === 'fulfilled' ? results[1].value.content ?? [] : []);
       setMembros(results[2].status === 'fulfilled' ? results[2].value : []);
+      if (results[3].status === 'fulfilled' && results[3].value.isMembro && results[3].value.papel) {
+        setMeuPapel(results[3].value.papel);
+      } else {
+        setMeuPapel(null);
+      }
     } else {
       setUsingMock(true);
+      setMeuPapel(null);
       setProjeto({
         id: Number(id) || 1,
         nome: 'Edital PIBIC 2026 - Laboratório de Dados',
@@ -108,7 +120,10 @@ export function NovaMovimentacao() {
     carregarDados();
   }, [carregarDados]);
 
-  const role = useMemo(() => resolveUserRoleInProject(membros, projeto), [membros, projeto]);
+  const role = useMemo(
+    () => meuPapel ?? resolveUserRoleInProject(membros, projeto),
+    [meuPapel, membros, projeto]
+  );
   const permissions = useMemo(() => getProjectPermissions(role), [role]);
 
   const leafItens = useMemo(
