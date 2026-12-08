@@ -15,19 +15,17 @@ import { Topbar } from '@/components/layout/Topbar';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { buscarProjetoPorId, ProjetoResDto } from '@/services/projetos';
 import {
   atualizarItemOrcamento,
-  buscarProjetoPorId,
   criarItemOrcamento,
   deletarItemOrcamento,
   ItemOrcamentoReqDto,
   ItemOrcamentoResDto,
   listarItensOrcamento,
-  listarMembrosProjeto,
-  ProjetoResDto,
   TipoItemOrcamento,
-  VinculoResponseDto,
-} from '@/services/api';
+} from '@/services/orcamento';
+import { listarMembrosProjeto, VinculoResponseDto } from '@/services/membros';
 import { formatCurrencyBRL } from '@/utils/formatters';
 import { getProjectPermissions, resolveUserRoleInProject } from '@/utils/permissions';
 

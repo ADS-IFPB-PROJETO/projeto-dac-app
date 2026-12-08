@@ -13,19 +13,17 @@ import { Topbar } from '@/components/layout/Topbar';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { buscarProjetoPorId, ProjetoResDto } from '@/services/projetos';
+import { listarMembrosProjeto, VinculoResponseDto } from '@/services/membros';
 import {
   buscarExtratoEmprestimos,
-  buscarProjetoPorId,
   EmprestimoResDto,
   ExtratoEmprestimoResDto,
   listarEmprestimosProjeto,
-  listarMembrosProjeto,
-  ProjetoResDto,
   registrarDevolucao,
   registrarEmprestimo,
   StatusEmprestimo,
-  VinculoResponseDto,
-} from '@/services/api';
+} from '@/services/emprestimos';
 import { formatCurrencyBRL, formatDateBR } from '@/utils/formatters';
 import { getProjectPermissions, resolveUserRoleInProject } from '@/utils/permissions';
 

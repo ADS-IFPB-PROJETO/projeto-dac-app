@@ -1,4 +1,5 @@
-import { PapelProjeto, ProjetoResDto, VinculoResponseDto } from '@/services/api';
+import { PapelProjeto, VinculoResponseDto } from '@/services/membros';
+import { ProjetoResDto } from '@/services/projetos';
 
 export interface ProjectPermissions {
   papel: PapelProjeto;
@@ -55,8 +56,11 @@ export function resolveUserRoleInProject(
     return 'OWNER';
   }
 
-  const claimId = claims.id ?? claims.userId;
-  const claimEmail = claims.email ?? claims.sub;
+  const rawSub = claims.sub;
+  const numericSub =
+    rawSub !== undefined && /^\d+$/.test(String(rawSub)) ? Number(rawSub) : undefined;
+  const claimId = claims.id ?? claims.userId ?? numericSub;
+  const claimEmail = claims.email ?? (numericSub === undefined ? rawSub : undefined);
 
   const match = membros.find((m) => {
     if (claimId !== undefined && Number(m.usuarioId) === Number(claimId)) return true;

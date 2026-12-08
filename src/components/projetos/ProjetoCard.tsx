@@ -1,6 +1,6 @@
 import React from 'react';
 import { FolderKanban, Pencil, Eye, Users } from 'lucide-react';
-import { ProjetoResDto } from '@/services/api';
+import { ProjetoResDto } from '@/services/projetos';
 import { formatCurrencyBRL, formatVigencia } from '@/utils/formatters';
 
 export type ProjetoStatus = 'Ativo' | 'Concluído' | 'Em Atraso';

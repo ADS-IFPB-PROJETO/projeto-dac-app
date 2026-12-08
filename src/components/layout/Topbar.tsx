@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Search, Bell, PieChart, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '@/services/api';
@@ -28,7 +28,7 @@ function getUserNameFromToken(): string | null {
     const payload = JSON.parse(json) as { nome?: string; name?: string; sub?: string };
     if (payload.nome) return payload.nome;
     if (payload.name) return payload.name;
-    if (payload.sub) return payload.sub.split('@')[0];
+    if (payload.sub && !/^\d+$/.test(payload.sub)) return payload.sub.split('@')[0];
     return null;
   } catch {
     return null;
@@ -46,8 +46,30 @@ export function Topbar({
   onPressNotifications,
 }: TopbarProps) {
   const navigate = useNavigate();
+  const [fetchedName, setFetchedName] = useState<string | null>(null);
 
-  const resolvedName = getUserNameFromToken() || userName || 'Usuário';
+  useEffect(() => {
+    let active = true;
+    const token = typeof window !== 'undefined' ? localStorage.getItem('@orca:token') : null;
+    if (!token) return;
+
+    api
+      .get<{ nome?: string }>('/v1/usuarios/me')
+      .then(({ data }) => {
+        if (active && data?.nome) {
+          setFetchedName(data.nome);
+        }
+      })
+      .catch(() => {
+        // Mantém fallback do token ou prop userName
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const resolvedName = fetchedName || getUserNameFromToken() || userName || 'Usuário';
 
   const initials = resolvedName
     .split(' ')

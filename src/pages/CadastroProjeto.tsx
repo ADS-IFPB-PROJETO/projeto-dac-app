@@ -15,12 +15,11 @@ import {
   atualizarProjeto,
   buscarProjetoPorId,
   cadastrarProjeto,
-  criarItemOrcamento,
   listarProjetos,
-  listarUsuarios,
   StatusProjeto,
-  UsuarioResumoDto,
-} from '@/services/api';
+} from '@/services/projetos';
+import { criarItemOrcamento } from '@/services/orcamento';
+import { listarUsuarios, UsuarioResumoDto } from '@/services/membros';
 
 type PapelMembro = 'Gestor' | 'Editor' | 'Visualizador';
 

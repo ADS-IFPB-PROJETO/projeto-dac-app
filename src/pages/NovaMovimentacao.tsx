@@ -13,16 +13,10 @@ import { Topbar } from '@/components/layout/Topbar';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import {
-  buscarProjetoPorId,
-  ItemOrcamentoResDto,
-  listarItensOrcamento,
-  listarMembrosProjeto,
-  ProjetoResDto,
-  registrarDespesa,
-  registrarRemessa,
-  VinculoResponseDto,
-} from '@/services/api';
+import { buscarProjetoPorId, ProjetoResDto } from '@/services/projetos';
+import { ItemOrcamentoResDto, listarItensOrcamento } from '@/services/orcamento';
+import { listarMembrosProjeto, VinculoResponseDto } from '@/services/membros';
+import { registrarDespesa, registrarRemessa } from '@/services/movimentacoes';
 import { formatCurrencyBRL } from '@/utils/formatters';
 import { getProjectPermissions, resolveUserRoleInProject } from '@/utils/permissions';
 

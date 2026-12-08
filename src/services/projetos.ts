@@ -1,0 +1,73 @@
+import { api, PageResponse } from './api';
+
+export type StatusProjeto = 'INICIANDO' | 'EM_EXECUCAO' | 'PAUSADO' | 'ENCERRADO';
+
+export interface ProjetoResDto {
+  id: number;
+  nome: string;
+  descricao: string;
+  financiador: string;
+  valor: number;
+  dataInicio: string; // ISO YYYY-MM-DD
+  dataFim: string; // ISO YYYY-MM-DD
+  orcamentoId: number;
+  usuarioId: number;
+}
+
+export interface ProjetoReqDto {
+  nome: string;
+  descricao: string;
+  financiador: string;
+  valor: number;
+  dataInicio: string; // ISO YYYY-MM-DD
+  dataFim: string; // ISO YYYY-MM-DD
+  statusProjeto: StatusProjeto;
+}
+
+export interface RelatorioPdfFiltroReq {
+  dataInicio: string;
+  dataFim: string;
+  rubricasIds?: number[];
+}
+
+export async function listarProjetos(token?: string): Promise<PageResponse<ProjetoResDto>> {
+  const headers: Record<string, string> = {};
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const response = await api.get<PageResponse<ProjetoResDto>>('/v1/projetos', {
+    params: { size: 50, sort: 'nome,asc' },
+    headers,
+  });
+
+  return response.data;
+}
+
+export async function buscarProjetoPorId(id: string | number): Promise<ProjetoResDto> {
+  const response = await api.get<ProjetoResDto>(`/v1/projetos/${id}`);
+  return response.data;
+}
+
+export async function cadastrarProjeto(dto: ProjetoReqDto): Promise<void> {
+  await api.post('/v1/projetos/cadastro', dto);
+}
+
+export async function atualizarProjeto(
+  id: string | number,
+  dto: ProjetoReqDto
+): Promise<ProjetoResDto> {
+  const response = await api.put<ProjetoResDto>(`/v1/projetos/${id}/atualizar`, dto);
+  return response.data;
+}
+
+export async function gerarRelatorioPdfProjeto(
+  idProjeto: number | string,
+  filtro: RelatorioPdfFiltroReq
+): Promise<Blob> {
+  const response = await api.post<Blob>(`/v1/projetos/${idProjeto}/relatorio/pdf`, filtro, {
+    responseType: 'blob',
+  });
+  return response.data;
+}
+
