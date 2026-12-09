@@ -52,7 +52,7 @@ export interface UsuarioResumo {
 }
 
 export async function buscarUsuarioPorBusca(search: string): Promise<UsuarioResumo[]> {
-  const response = await api.get<UsuarioResumo[]>("/v1/usuarios", {
+  const response = await api.get<UsuarioResumo[]>("/v1/usuarios/busca", {
     params: { search },
   });
   return response.data;

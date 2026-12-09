@@ -1,4 +1,4 @@
-import { api } from './api';
+import { api, PageResponse } from './api';
 
 export type PapelProjeto = 'OWNER' | 'VIEWER' | 'MEMBER';
 
@@ -25,12 +25,15 @@ export interface MembroReqDto {
 }
 
 export async function listarUsuarios(): Promise<UsuarioResumoDto[]> {
-  const response = await api.get<UsuarioResumoDto[]>('/v1/usuarios');
-  return response.data;
+  const response = await api.get<UsuarioResumoDto[] | PageResponse<UsuarioResumoDto>>(
+    '/v1/usuarios',
+    { params: { size: 100 } }
+  );
+  return Array.isArray(response.data) ? response.data : response.data?.content ?? [];
 }
 
 export async function buscarUsuarios(search: string): Promise<UsuarioResumoDto[]> {
-  const response = await api.get<UsuarioResumoDto[]>('/v1/usuarios', {
+  const response = await api.get<UsuarioResumoDto[]>('/v1/usuarios/busca', {
     params: { search },
   });
   return response.data;

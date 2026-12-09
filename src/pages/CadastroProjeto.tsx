@@ -108,7 +108,7 @@ export function CadastroProjeto() {
 
   const sugestoesUsuarios = useMemo(() => {
     const q = buscaUsuario.trim().toLowerCase();
-    if (!q) return [];
+    if (!q || !Array.isArray(usuariosDisponiveis)) return [];
     const idsJaAdicionados = new Set(membros.map((m) => m.id));
     return usuariosDisponiveis
       .filter(
