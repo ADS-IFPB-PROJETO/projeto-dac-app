@@ -334,7 +334,7 @@ export function DashboardProjeto({ initialOpenMembros = false }: { initialOpenMe
     [projeto, itens, despesas, remessas, emprestimos, extrato]
   );
 
-  // Dados do Gráfico 1: Execução Orçamentária por Status / Rubrica (soma == 100% do centro)
+  // Dados do Gráfico 1: execução orçamentária resumida em disponível e já gasto
   const execucaoChart = useMemo(
     () => calcularExecucaoOrcamentariaSlices(metrics),
     [metrics]
@@ -670,14 +670,14 @@ export function DashboardProjeto({ initialOpenMembros = false }: { initialOpenMe
 
             {/* 3.3. Grid Analítico (2 Colunas) */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Card 1 — Execução Orçamentária por Status / Rubrica */}
+              {/* Card 1 — Execução Orçamentária: disponível e já gasto */}
               <section className="bg-white border border-[#C6D2D0] rounded-xl p-5 flex flex-col justify-between gap-4">
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-3">
                     <h2 className="text-lg font-semibold text-[#0F273D] font-display">
                       Execução Orçamentária
                     </h2>
-                    <span className="text-xs text-[#748598]">Por status das rubricas</span>
+                    <span className="text-xs text-[#748598]">Disponível e já gasto</span>
                   </div>
 
                   <DonutChart

@@ -76,58 +76,27 @@ export function calcularMetricasDashboard(params: {
 }
 
 /**
- * Particiona a execução orçamentária garantindo que a soma das fatias feche
- * exatamente 100% do valor exibido no centro do gráfico, sem dupla contagem.
+ * Resume a execução orçamentária apenas em gasto realizado e saldo disponível.
  */
 export function calcularExecucaoOrcamentariaSlices(
   metrics: DashboardMetrics
 ): ExecucaoOrcamentariaChartData {
-  let executadoNoPrazo = 0;
-  let comprometidoAlerta = 0;
-  let estourado = 0;
-
   const totalPrevistoItens = metrics.baseItens.reduce(
     (acc, item) => acc + Math.max(0, item.valorPrevisto || 0),
     0
   );
   const orcamentoBase = Math.max(metrics.orcamentoPrevisto, totalPrevistoItens);
-
-  if (metrics.baseItens.length > 0) {
-    for (const item of metrics.baseItens) {
-      const previsto = Math.max(0, item.valorPrevisto || 0);
-      const executado = Math.max(0, item.valorExecutado || 0);
-
-      if (executado > previsto) {
-        executadoNoPrazo += previsto;
-        estourado += executado - previsto;
-      } else {
-        const uso = previsto > 0 ? executado / previsto : 0;
-        if (uso >= 0.8) {
-          comprometidoAlerta += executado;
-        } else {
-          executadoNoPrazo += executado;
-        }
-      }
-    }
-  } else if (orcamentoBase > 0) {
-    executadoNoPrazo = Math.min(metrics.totalExecutado, orcamentoBase);
-    estourado = Math.max(0, metrics.totalExecutado - orcamentoBase);
-  }
-
-  // Abate eventuais estouros do saldo disponível global para evitar dupla contagem
-  const disponivel = Math.max(0, orcamentoBase - metrics.totalExecutado);
-  const isExtrapolado = orcamentoBase > 0 && metrics.totalExecutado > orcamentoBase;
-  const centerTotal = executadoNoPrazo + comprometidoAlerta + estourado + disponivel;
+  const gasto = Math.max(0, metrics.totalExecutado);
+  const disponivel = Math.max(0, orcamentoBase - gasto);
+  const isExtrapolado = orcamentoBase > 0 && gasto > orcamentoBase;
 
   return {
     slices: [
-      { id: 'executado', label: 'Executado (No prazo)', value: executadoNoPrazo, color: '#2CE078' },
-      { id: 'alerta', label: 'Comprometido (≥ 80%)', value: comprometidoAlerta, color: '#DDA64B' },
-      { id: 'estourado', label: 'Estourado (Excedente)', value: estourado, color: '#DF4F52' },
+      { id: 'gasto', label: 'Já gasto', value: gasto, color: '#2CE078' },
       { id: 'disponivel', label: 'Disponível', value: disponivel, color: '#C6D2D0' },
     ],
-    centerLabel: isExtrapolado ? 'Total Executado' : 'Orçamento',
-    centerTotal,
+    centerLabel: isExtrapolado ? 'Total Gasto' : 'Orçamento',
+    centerTotal: isExtrapolado ? gasto : orcamentoBase,
     isExtrapolado,
   };
 }
