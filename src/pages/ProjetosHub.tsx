@@ -182,12 +182,18 @@ export function ProjetosHub() {
         return p.status === statusFilter;
       })
       .filter((p) => {
-        if (!search.trim()) return true;
-        const q = search.toLowerCase();
+        const trimmed = search.trim();
+        if (!trimmed) return true;
+        const normalizeText = (text?: string | null) =>
+          (text || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase();
+        const q = normalizeText(trimmed);
         return (
-          p.nome.toLowerCase().includes(q) ||
-          (p.descricao && p.descricao.toLowerCase().includes(q)) ||
-          (p.financiador && p.financiador.toLowerCase().includes(q))
+          normalizeText(p.nome).includes(q) ||
+          normalizeText(p.descricao).includes(q) ||
+          normalizeText(p.financiador).includes(q)
         );
       })
       .sort((a, b) => {
