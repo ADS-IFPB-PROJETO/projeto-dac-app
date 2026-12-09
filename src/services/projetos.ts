@@ -65,8 +65,9 @@ export async function buscarProjetoPorId(id: string | number): Promise<ProjetoRe
   return response.data;
 }
 
-export async function cadastrarProjeto(dto: ProjetoReqDto): Promise<void> {
-  await api.post('/v1/projetos/cadastro', dto);
+export async function cadastrarProjeto(dto: ProjetoReqDto): Promise<ProjetoResDto | void> {
+  const response = await api.post<ProjetoResDto | void>('/v1/projetos/cadastro', dto);
+  return response.data;
 }
 
 export async function atualizarProjeto(

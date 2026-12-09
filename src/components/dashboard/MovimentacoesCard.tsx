@@ -13,6 +13,8 @@ export interface MovimentacaoItem {
   origemOuRubrica: string;
   valor: number;
   ehEntrada: boolean;
+  autorId?: number | null;
+  autorNome?: string;
 }
 
 type FiltroTipo = 'TODOS' | TipoMovimentacao;
@@ -146,6 +148,17 @@ export function MovimentacoesCard({ movimentacoes }: MovimentacoesCardProps) {
                     <Badge variant={mov.ehEntrada ? 'success' : 'neutral'} className="text-[11px]">
                       {TIPO_LABEL[mov.tipo]} · {mov.origemOuRubrica}
                     </Badge>
+                    {mov.autorNome && (
+                      <span
+                        className={`text-xs ${
+                          mov.autorNome === 'Usuário Removido'
+                            ? 'text-[#748598]/75 italic'
+                            : 'text-[#748598]'
+                        }`}
+                      >
+                        Lançado por {mov.autorNome}
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>

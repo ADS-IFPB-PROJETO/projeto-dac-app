@@ -359,6 +359,8 @@ export function DashboardProjeto({ initialOpenMembros = false }: { initialOpenMe
         origemOuRubrica: d.nomeRubrica || 'Rubrica',
         valor: d.valorGasto,
         ehEntrada: false,
+        autorId: d.autorId,
+        autorNome: d.autorNome,
       });
     }
 
@@ -371,6 +373,8 @@ export function DashboardProjeto({ initialOpenMembros = false }: { initialOpenMe
         origemOuRubrica: r.identificacaoAporte || 'Aporte',
         valor: r.valor,
         ehEntrada: true,
+        autorId: r.autorId,
+        autorNome: r.autorNome,
       });
     }
 
@@ -383,6 +387,8 @@ export function DashboardProjeto({ initialOpenMembros = false }: { initialOpenMe
         origemOuRubrica: e.credor || 'Credor',
         valor: e.valor,
         ehEntrada: true,
+        autorId: e.autorId,
+        autorNome: e.autorNome,
       });
     }
 

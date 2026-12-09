@@ -15,6 +15,8 @@ export interface LancamentoDespesaResDto {
   dataCompetencia: string;
   descricaoGasto: string;
   saldoRestanteRubrica: number;
+  autorId?: number | null;
+  autorNome?: string;
 }
 
 export interface RemessaReqDto {
@@ -34,6 +36,8 @@ export interface RemessaResDto {
   identificacaoAporte: string;
   descricao: string;
   dataLancamento: string;
+  autorId?: number | null;
+  autorNome?: string;
 }
 
 export async function listarDespesasProjeto(

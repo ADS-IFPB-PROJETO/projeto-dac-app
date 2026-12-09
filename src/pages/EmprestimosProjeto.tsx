@@ -461,6 +461,17 @@ export function EmprestimosProjeto() {
                               Obs.: {emp.observacoes}
                             </p>
                           )}
+                          {emp.autorNome && (
+                            <p
+                              className={`text-xs mt-0.5 ${
+                                emp.autorNome === 'Usuário Removido'
+                                  ? 'text-[#748598]/75 italic'
+                                  : 'text-[#748598]'
+                              }`}
+                            >
+                              Lançado por {emp.autorNome}
+                            </p>
+                          )}
                         </td>
                         <td className="py-3 px-4 text-[#748598] tabular-nums">
                           {formatDateBR(emp.dataLancamento)}
@@ -524,6 +535,19 @@ export function EmprestimosProjeto() {
               <strong className="text-[#0F273D] tabular-nums">
                 {formatCurrencyBRL(devolucaoTarget.valor)}
               </strong>
+              {devolucaoTarget.autorNome && (
+                <>
+                  {' '}
+                  ·{' '}
+                  <span
+                    className={
+                      devolucaoTarget.autorNome === 'Usuário Removido' ? 'italic opacity-80' : ''
+                    }
+                  >
+                    Lançado por {devolucaoTarget.autorNome}
+                  </span>
+                </>
+              )}
             </p>
 
             <form onSubmit={handleConfirmDevolucao} className="space-y-4">

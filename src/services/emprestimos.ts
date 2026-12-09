@@ -21,6 +21,8 @@ export interface EmprestimoResDto {
   observacoes: string;
   descricao: string;
   dataLancamento: string;
+  autorId?: number | null;
+  autorNome?: string;
 }
 
 export interface ExtratoEmprestimoResDto {
@@ -43,6 +45,8 @@ export interface DevolucaoResDto {
   dataDevolucao: string;
   descricao: string;
   dataLancamento: string;
+  autorId?: number | null;
+  autorNome?: string;
 }
 
 export async function listarEmprestimosProjeto(
