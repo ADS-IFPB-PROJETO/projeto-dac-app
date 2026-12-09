@@ -8,7 +8,9 @@ import {
   KeyRound,
   LogOut,
   Mail,
+  Trash2,
   User,
+  X,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Topbar } from '@/components/layout/Topbar';
@@ -50,6 +52,8 @@ export function Perfil() {
   const [sendingResetEmail, setSendingResetEmail] = useState(false);
 
   const [loggingOut, setLoggingOut] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
 
   function showToast(type: 'success' | 'error', message: string) {
@@ -197,6 +201,23 @@ export function Perfil() {
     } finally {
       setLoggingOut(false);
       navigate('/login', { replace: true });
+    }
+  }
+
+  async function handleDeleteAccount() {
+    setDeletingAccount(true);
+    try {
+      await api.delete('/v1/usuarios/me');
+      await logoutUsuario();
+      navigate('/login', { replace: true });
+    } catch {
+      showToast(
+        'error',
+        'Não foi possível excluir sua conta agora. Tente novamente.'
+      );
+      setDeleteConfirmOpen(false);
+    } finally {
+      setDeletingAccount(false);
     }
   }
 
@@ -406,7 +427,100 @@ export function Perfil() {
             {loggingOut ? 'Saindo...' : 'Sair da Conta'}
           </Button>
         </section>
+
+        {/* Card 4: Zona de Perigo */}
+        <section className="bg-white border border-[#DF4F52]/50 rounded-xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="text-base font-semibold text-[#DF4F52] font-display">
+              Zona de Perigo
+            </h2>
+            <p className="text-xs text-[#748598] mt-1 max-w-md">
+              Exclua permanentemente sua conta. Seus dados pessoais serão removidos e
+              os vínculos com projetos serão desativados.
+            </p>
+          </div>
+
+          <Button
+            type="button"
+            variant="danger"
+            icon={<Trash2 size={16} strokeWidth={1.75} />}
+            onClick={() => setDeleteConfirmOpen(true)}
+          >
+            Excluir Minha Conta
+          </Button>
+        </section>
       </main>
+
+      {deleteConfirmOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-[#0F273D]/60 flex items-center justify-center p-4"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !deletingAccount) {
+              setDeleteConfirmOpen(false);
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-account-title"
+            className="w-full max-w-md bg-white rounded-xl border border-[#C6D2D0] shadow-xl"
+          >
+            <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-[#C6D2D0]/60">
+              <div>
+                <h2
+                  id="delete-account-title"
+                  className="text-lg font-semibold text-[#DF4F52] font-display"
+                >
+                  Excluir conta
+                </h2>
+                <p className="text-xs text-[#748598] mt-1">
+                  Esta ação não pode ser desfeita.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleteConfirmOpen(false)}
+                disabled={deletingAccount}
+                className="text-[#748598] hover:text-[#0F273D] cursor-pointer disabled:opacity-50"
+                aria-label="Fechar confirmação"
+              >
+                <X size={18} strokeWidth={1.75} />
+              </button>
+            </div>
+
+            <div className="px-5 py-5 space-y-3">
+              <div className="flex items-start gap-3 rounded-lg bg-[#DF4F52]/10 border border-[#DF4F52]/30 px-4 py-3">
+                <Trash2 size={18} strokeWidth={1.75} className="text-[#DF4F52] shrink-0 mt-0.5" />
+                <p className="text-sm text-[#0F273D]">
+                  Sua conta será anonimizada, seus dados pessoais serão removidos e seu
+                  acesso será encerrado imediatamente.
+                </p>
+              </div>
+
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-1">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={deletingAccount}
+                  onClick={() => setDeleteConfirmOpen(false)}
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  type="button"
+                  variant="danger"
+                  disabled={deletingAccount}
+                  onClick={handleDeleteAccount}
+                >
+                  {deletingAccount ? 'Excluindo...' : 'Confirmar Exclusão'}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
