@@ -27,8 +27,8 @@ export function ProjetoCard({
   onEdit,
   onManageMembers,
 }: ProjetoCardProps) {
-  const membros = projeto.membrosIniciais ?? ['JS', 'MA'];
-  const tipoLabel = projeto.tipo ?? (projeto.financiador ? 'Edital' : 'Terceirizado');
+  const membros = projeto.membrosIniciais ?? [];
+  const tipoLabel = projeto.tipo ?? (projeto.financiador || 'Projeto');
 
   return (
     <div className="bg-white border border-[#C6D2D0] rounded-xl p-5 hover:shadow-md transition-shadow flex flex-col justify-between gap-3.5">

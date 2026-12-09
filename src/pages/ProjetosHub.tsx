@@ -5,6 +5,7 @@ import { Topbar } from '@/components/layout/Topbar';
 import { ProjetoCard, ProjetoCardItem, ProjetoStatus } from '@/components/projetos/ProjetoCard';
 import { Button } from '@/components/ui/Button';
 import { listarProjetos } from '@/services/projetos';
+import { listarMembrosProjeto } from '@/services/membros';
 import { api } from '@/services/api';
 
 type VinculoTab = 'meus' | 'membro';
@@ -77,6 +78,14 @@ const MOCK_PROJETOS: ProjetoCardItem[] = [
   },
 ];
 
+function getInitials(nome?: string): string {
+  if (!nome) return '?';
+  const parts = nome.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 function inferStatus(dataFim?: string): ProjetoStatus {
   if (!dataFim) return 'Ativo';
   const hoje = new Date().toISOString().slice(0, 10);
@@ -132,11 +141,16 @@ export function ProjetosHub() {
         }
 
         if (res?.content && res.content.length > 0) {
-          const itens: ProjetoCardItem[] = res.content.map((p) => ({
+          const membrosPorProjeto = await Promise.all(
+            res.content.map((p) => listarMembrosProjeto(p.id).catch(() => []))
+          );
+          if (!isMounted) return;
+
+          const itens: ProjetoCardItem[] = res.content.map((p, index) => ({
             ...p,
             status: inferStatus(p.dataFim),
-            tipo: p.financiador ? 'Edital' : 'Terceirizado',
-            membrosIniciais: ['JS'],
+            tipo: p.financiador || 'Projeto',
+            membrosIniciais: membrosPorProjeto[index].map((m) => getInitials(m.nome)),
           }));
           setProjetos(itens);
           setUsingMock(false);
@@ -194,7 +208,6 @@ export function ProjetosHub() {
   return (
     <div className="min-h-screen bg-[#ECF6F4] flex flex-col">
       <Topbar
-        userName="João Silva"
         searchQuery={search}
         onSearchChange={setSearch}
       />
