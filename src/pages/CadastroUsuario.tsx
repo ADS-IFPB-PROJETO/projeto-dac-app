@@ -66,19 +66,53 @@ export function CadastroUsuario() {
     } catch (error: unknown) {
       const response =
         typeof error === "object" && error !== null && "response" in error
-          ? (error as { response?: { status?: number } }).response
+          ? (
+              error as {
+                response?: {
+                  status?: number;
+                  data?:
+                    | string
+                    | {
+                        message?: string | string[];
+                        error?: string;
+                        detail?: string;
+                      };
+                };
+              }
+            ).response
           : undefined;
-      if (!response)
+
+      const data = response?.data;
+      let apiMessage: string | null = null;
+      if (typeof data === "string" && data.trim()) {
+        apiMessage = data.trim();
+      } else if (data && typeof data === "object") {
+        if (Array.isArray(data.message) && data.message.length > 0) {
+          apiMessage = data.message.join(", ");
+        } else if (typeof data.message === "string" && data.message.trim()) {
+          apiMessage = data.message.trim();
+        } else if (typeof data.detail === "string" && data.detail.trim()) {
+          apiMessage = data.detail.trim();
+        } else if (typeof data.error === "string" && data.error.trim()) {
+          apiMessage = data.error.trim();
+        }
+      }
+
+      if (!response) {
         setErrorMsg(
           "Não foi possível acessar o backend. Tente novamente quando ele estiver disponível.",
         );
-      else if (response.status === 409)
-        setErrorMsg("Este e-mail já está cadastrado.");
-      else if (response.status === 400)
+      } else if (apiMessage) {
+        setErrorMsg(apiMessage);
+      } else if (response.status === 409) {
+        setErrorMsg("E-mail ou CPF já cadastrado.");
+      } else if (response.status === 400) {
         setErrorMsg(
           "Dados inválidos. Confira o nome, e-mail, CPF e senha (8 a 16 caracteres).",
         );
-      else setErrorMsg("Não foi possível criar sua conta. Tente novamente.");
+      } else {
+        setErrorMsg("Não foi possível criar sua conta. Tente novamente.");
+      }
     } finally {
       setSubmitting(false);
     }
