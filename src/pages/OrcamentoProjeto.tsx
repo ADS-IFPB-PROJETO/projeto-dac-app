@@ -153,14 +153,25 @@ export function OrcamentoProjeto() {
   );
   const permissions = useMemo(() => getProjectPermissions(role), [role]);
 
-  const composites = useMemo(
-    () => itens.filter((item) => item.tipoItem === 'COMPOSITE'),
-    [itens]
+  const rubricaComparator = useMemo(
+    () => new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' }),
+    []
   );
 
-  // Organização hierárquica: grupos compostos + seus filhos, seguidos por folhas raiz
+  const composites = useMemo(
+    () =>
+      itens
+        .filter((item) => item.tipoItem === 'COMPOSITE')
+        .sort((a, b) =>
+          rubricaComparator.compare(a.rubrica, b.rubrica) ||
+          a.idOrcamento - b.idOrcamento
+        ),
+    [itens, rubricaComparator]
+  );
+
+  // Organização hierárquica recursiva: 1., 2., 2.1., 2.2.
   const orderedRows = useMemo(() => {
-    const rows: { item: ItemOrcamentoResDto; depth: number }[] = [];
+    const rows: { item: ItemOrcamentoResDto; depth: number; numeracao: string }[] = [];
     const childrenByParent = new Map<number, ItemOrcamentoResDto[]>();
 
     for (const item of itens) {
@@ -171,25 +182,59 @@ export function OrcamentoProjeto() {
       }
     }
 
-    const roots = itens.filter((i) => i.parentId === null || i.parentId === undefined);
-    for (const root of roots) {
-      rows.push({ item: root, depth: 0 });
-      const children = childrenByParent.get(root.idOrcamento) ?? [];
-      for (const child of children) {
-        rows.push({ item: child, depth: 1 });
-      }
+    for (const list of childrenByParent.values()) {
+      list.sort((a, b) =>
+        rubricaComparator.compare(a.rubrica, b.rubrica) ||
+        a.idOrcamento - b.idOrcamento
+      );
     }
+
+    const roots = itens
+      .filter((i) => i.parentId === null || i.parentId === undefined)
+      .sort((a, b) =>
+        rubricaComparator.compare(a.rubrica, b.rubrica) ||
+        a.idOrcamento - b.idOrcamento
+      );
+
+    const includedIds = new Set<number>();
+    const visitedIds = new Set<number>();
+
+    const adicionarNo = (
+      item: ItemOrcamentoResDto,
+      depth: number,
+      numeracao: string
+    ) => {
+      if (visitedIds.has(item.idOrcamento)) return;
+
+      visitedIds.add(item.idOrcamento);
+      includedIds.add(item.idOrcamento);
+      rows.push({ item, depth, numeracao });
+
+      const children = childrenByParent.get(item.idOrcamento) ?? [];
+      children.forEach((child, index) => {
+        adicionarNo(child, depth + 1, `${numeracao}.${index + 1}`);
+      });
+    };
+
+    roots.forEach((root, index) => {
+      adicionarNo(root, 0, `${index + 1}`);
+    });
 
     // Garante que itens órfãos também apareçam caso o pai não esteja na página
-    const includedIds = new Set(rows.map((r) => r.item.idOrcamento));
-    for (const item of itens) {
+    itens
+      .slice()
+      .sort((a, b) =>
+        rubricaComparator.compare(a.rubrica, b.rubrica) ||
+        a.idOrcamento - b.idOrcamento
+      )
+      .forEach((item) => {
       if (!includedIds.has(item.idOrcamento)) {
-        rows.push({ item, depth: 0 });
+        adicionarNo(item, 0, `${includedIds.size + 1}`);
       }
-    }
+      });
 
     return rows;
-  }, [itens]);
+  }, [itens, rubricaComparator]);
 
   const tetoOrcamentario = projeto?.valor ?? 0;
   const totalDistribuido = useMemo(() => {
@@ -563,7 +608,7 @@ export function OrcamentoProjeto() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#C6D2D0]/50 text-sm">
-                  {orderedRows.map(({ item, depth }) => {
+                  {orderedRows.map(({ item, depth, numeracao }) => {
                     const isComposite = item.tipoItem === 'COMPOSITE';
                     const saldoNegativo = item.valorDisponivel < 0;
 
@@ -580,7 +625,12 @@ export function OrcamentoProjeto() {
                             <Badge variant={isComposite ? 'default' : 'neutral'}>
                               {isComposite ? 'Grupo' : 'Folha'}
                             </Badge>
-                            <span>{item.rubrica}</span>
+                            <span className="text-[#0F273D] tabular-nums font-bold shrink-0">
+                              {numeracao}.
+                            </span>
+                            <span>
+                              {item.rubrica.replace(/^\d+(?:\.\d+)*\.\s*/, '')}
+                            </span>
                           </div>
                         </td>
                         <td className="py-3 px-4 text-[#748598] font-normal max-w-xs truncate">
