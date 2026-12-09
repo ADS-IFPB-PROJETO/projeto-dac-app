@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Search, Bell, PieChart, LogOut } from 'lucide-react';
+import { Search, PieChart, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '@/services/api';
 
@@ -119,18 +119,8 @@ export function Topbar({
           </div>
         )}
 
-        {/* Direita: Notificações, Perfil e Saudação */}
+        {/* Direita: Perfil e Saudação */}
         <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={onPressNotifications}
-            className="p-2 text-white/80 hover:text-white hover:bg-white/10 rounded-full transition-colors relative"
-            title="Notificações"
-          >
-            <Bell size={18} />
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[#2CE078] rounded-full" />
-          </button>
-
           <button
             type="button"
             onClick={onPressProfile || (() => navigate('/perfil'))}
