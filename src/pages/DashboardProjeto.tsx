@@ -51,6 +51,11 @@ import {
 } from '@/services/emprestimos';
 import { formatCurrencyBRL, formatVigencia } from '@/utils/formatters';
 import { getProjectPermissions, resolveUserRoleInProject } from '@/utils/permissions';
+import {
+  calcularExecucaoOrcamentariaSlices,
+  calcularFontesRecursoSlices,
+  calcularMetricasDashboard,
+} from '@/utils/dashboardMetrics';
 
 const MOCK_PROJETO: ProjetoResDto = {
   id: 1,
@@ -149,6 +154,24 @@ const MOCK_DESPESAS: LancamentoDespesaResDto[] = [
     dataCompetencia: '2026-10-22',
     descricaoGasto: 'Compra de kits de sensores e cabos',
     saldoRestanteRubrica: 6800,
+  },
+  {
+    id: 3,
+    idItemOrcamento: 101,
+    nomeRubrica: '33.90.30 - Material de Consumo',
+    valorGasto: 20000,
+    dataCompetencia: '2026-09-15',
+    descricaoGasto: 'Compra inicial de reagentes e vidraria',
+    saldoRestanteRubrica: 25000,
+  },
+  {
+    id: 4,
+    idItemOrcamento: 102,
+    nomeRubrica: '33.90.18 - Bolsas de Pesquisa',
+    valorGasto: 32500,
+    dataCompetencia: '2026-08-10',
+    descricaoGasto: 'Pagamento de bolsas de iniciação científica',
+    saldoRestanteRubrica: 32500,
   },
 ];
 
@@ -297,114 +320,31 @@ export function DashboardProjeto({ initialOpenMembros = false }: { initialOpenMe
     carregarDashboard();
   }, [carregarDashboard]);
 
-  // Cálculos financeiros consolidados
-  const metrics = useMemo(() => {
-    const orcamentoPrevisto = projeto?.valor ?? 0;
+  // Cálculos financeiros consolidados (fonte única para KPIs e gráficos)
+  const metrics = useMemo(
+    () =>
+      calcularMetricasDashboard({
+        projeto,
+        itens,
+        despesas,
+        remessas,
+        emprestimos,
+        extrato,
+      }),
+    [projeto, itens, despesas, remessas, emprestimos, extrato]
+  );
 
-    const leafItens = itens.filter((item) => item.tipoItem === 'LEAF');
-    const baseItens = leafItens.length > 0 ? leafItens : itens;
+  // Dados do Gráfico 1: Execução Orçamentária por Status / Rubrica (soma == 100% do centro)
+  const execucaoChart = useMemo(
+    () => calcularExecucaoOrcamentariaSlices(metrics),
+    [metrics]
+  );
 
-    const totalDespesasLista = despesas.reduce((acc, d) => acc + (d.valorGasto || 0), 0);
-    const totalExecutadoItens = baseItens.reduce((acc, i) => acc + (i.valorExecutado || 0), 0);
-    const totalExecutado =
-      totalDespesasLista > 0 ? totalDespesasLista : totalExecutadoItens;
-
-    const totalRemessas = remessas.reduce((acc, r) => acc + (r.valor || 0), 0);
-    const totalEmprestimosRecebidos =
-      extrato?.totalRecebido ?? emprestimos.reduce((acc, e) => acc + (e.valor || 0), 0);
-    const totalEmprestimosDevolvidos = extrato?.totalDevolvido ?? 0;
-    const saldoDevedorEmprestimos =
-      extrato?.saldoDevedor ?? Math.max(0, totalEmprestimosRecebidos - totalEmprestimosDevolvidos);
-
-    const saldoDisponivel =
-      orcamentoPrevisto +
-      totalRemessas +
-      totalEmprestimosRecebidos -
-      totalExecutado -
-      totalEmprestimosDevolvidos;
-
-    return {
-      orcamentoPrevisto,
-      totalExecutado,
-      totalRemessas,
-      totalEmprestimosRecebidos,
-      totalEmprestimosDevolvidos,
-      saldoDevedorEmprestimos,
-      saldoDisponivel,
-      baseItens,
-    };
-  }, [projeto, itens, despesas, remessas, emprestimos, extrato]);
-
-  // Dados do Gráfico 1: Execução Orçamentária por Status / Rubrica
-  const execucaoSlices: DonutSlice[] = useMemo(() => {
-    let executadoNoPrazo = 0;
-    let comprometidoAlerta = 0;
-    let estourado = 0;
-    let disponivel = 0;
-
-    if (metrics.baseItens.length > 0) {
-      for (const item of metrics.baseItens) {
-        const previsto = item.valorPrevisto || 0;
-        const executado = item.valorExecutado || 0;
-
-        if (executado > previsto) {
-          executadoNoPrazo += previsto;
-          estourado += executado - previsto;
-        } else {
-          const uso = previsto > 0 ? executado / previsto : 0;
-          if (uso >= 0.8) {
-            comprometidoAlerta += executado;
-          } else {
-            executadoNoPrazo += executado;
-          }
-          disponivel += Math.max(0, previsto - executado);
-        }
-      }
-    } else if (metrics.orcamentoPrevisto > 0) {
-      const exec = Math.min(metrics.totalExecutado, metrics.orcamentoPrevisto);
-      const exc = Math.max(0, metrics.totalExecutado - metrics.orcamentoPrevisto);
-      executadoNoPrazo = exec;
-      estourado = exc;
-      disponivel = Math.max(0, metrics.orcamentoPrevisto - exec);
-    }
-
-    return [
-      { id: 'executado', label: 'Executado (No prazo)', value: executadoNoPrazo, color: '#2CE078' },
-      { id: 'alerta', label: 'Comprometido (≥ 80%)', value: comprometidoAlerta, color: '#DDA64B' },
-      { id: 'estourado', label: 'Estourado', value: estourado, color: '#DF4F52' },
-      { id: 'disponivel', label: 'Disponível', value: disponivel, color: '#C6D2D0' },
-    ];
-  }, [metrics]);
-
-  // Dados do Gráfico 2: Distribuição de Movimentações (Entradas vs. Saídas)
-  const movimentacaoSlices: DonutSlice[] = useMemo(() => {
-    return [
-      {
-        id: 'orcamento',
-        label: 'Orçamento Base',
-        value: metrics.orcamentoPrevisto,
-        color: '#0F273D',
-      },
-      {
-        id: 'remessas',
-        label: 'Remessas / Aportes',
-        value: metrics.totalRemessas,
-        color: '#2CE078',
-      },
-      {
-        id: 'emprestimos',
-        label: 'Empréstimos Recebidos',
-        value: metrics.totalEmprestimosRecebidos,
-        color: '#DDA64B',
-      },
-      {
-        id: 'saidas',
-        label: 'Despesas Executadas',
-        value: metrics.totalExecutado,
-        color: '#DF4F52',
-      },
-    ];
-  }, [metrics]);
+  // Dados do Gráfico 2: Composição das Fontes de Recurso (somente entradas)
+  const fontesRecursoSlices: DonutSlice[] = useMemo(
+    () => calcularFontesRecursoSlices(metrics),
+    [metrics]
+  );
 
   // Lista unificada de movimentações para o Card 4
   const movimentacoesUnificadas: MovimentacaoItem[] = useMemo(() => {
@@ -735,9 +675,9 @@ export function DashboardProjeto({ initialOpenMembros = false }: { initialOpenMe
                   </div>
 
                   <DonutChart
-                    slices={execucaoSlices}
-                    centerLabel="Orçamento"
-                    centerValue={formatCurrencyBRL(metrics.orcamentoPrevisto)}
+                    slices={execucaoChart.slices}
+                    centerLabel={execucaoChart.centerLabel}
+                    centerValue={formatCurrencyBRL(execucaoChart.centerTotal)}
                     emptyMessage="Cadastre rubricas no orçamento para acompanhar a execução."
                   />
                 </div>
@@ -763,10 +703,10 @@ export function DashboardProjeto({ initialOpenMembros = false }: { initialOpenMe
                 </div>
               </section>
 
-              {/* Card 2 — Distribuição de Movimentações (Entradas vs. Saídas) */}
+              {/* Card 2 — Distribuição de Movimentações (Fontes de Recurso + Entradas vs. Saídas) */}
               <section className="bg-white border border-[#C6D2D0] rounded-xl p-5 flex flex-col justify-between gap-4">
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-3">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between gap-2">
                     <h2 className="text-lg font-semibold text-[#0F273D] font-display">
                       Distribuição de Movimentações
                     </h2>
@@ -774,10 +714,86 @@ export function DashboardProjeto({ initialOpenMembros = false }: { initialOpenMe
                   </div>
 
                   <DonutChart
-                    slices={movimentacaoSlices}
-                    centerLabel="Fluxo Total"
-                    emptyMessage="Nenhuma movimentação financeira registrada até o momento."
+                    slices={fontesRecursoSlices}
+                    centerLabel="Total de Recursos"
+                    centerValue={formatCurrencyBRL(metrics.totalRecursos)}
+                    emptyMessage="Nenhuma fonte de recurso registrada até o momento."
                   />
+
+                  {/* Comparativo separado: Entradas vs. Saídas */}
+                  <div className="pt-3 border-t border-[#C6D2D0]/50 space-y-2.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-medium text-[#748598]">Entradas vs. Saídas</span>
+                      <span className="text-[#0F273D] font-semibold tabular-nums">
+                        Saldo:{' '}
+                        <span
+                          className={
+                            metrics.saldoDisponivel < 0 ? 'text-[#DF4F52]' : 'text-[#0F273D]'
+                          }
+                        >
+                          {formatCurrencyBRL(metrics.saldoDisponivel)}
+                        </span>
+                      </span>
+                    </div>
+
+                    {(() => {
+                      const baseComparativo = Math.max(
+                        metrics.totalRecursos,
+                        metrics.totalExecutado,
+                        1
+                      );
+                      const pctEntradas = Math.min(
+                        100,
+                        (metrics.totalRecursos / baseComparativo) * 100
+                      );
+                      const pctDespesas = Math.min(
+                        100,
+                        (metrics.totalExecutado / baseComparativo) * 100
+                      );
+
+                      return (
+                        <div className="space-y-2">
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between text-xs tabular-nums">
+                              <span className="text-[#0F273D]">Entradas (Recursos)</span>
+                              <span className="font-semibold text-[#0F273D]">
+                                {formatCurrencyBRL(metrics.totalRecursos)}
+                              </span>
+                            </div>
+                            <div className="h-2 w-full rounded-full bg-[#ECF6F4] overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-[#2CE078] transition-all duration-300"
+                                style={{ width: `${pctEntradas}%` }}
+                              />
+                            </div>
+                          </div>
+
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between text-xs tabular-nums">
+                              <span className="text-[#0F273D]">Despesas Executadas</span>
+                              <span className="font-semibold text-[#DF4F52]">
+                                {formatCurrencyBRL(metrics.totalExecutado)}
+                              </span>
+                            </div>
+                            <div className="h-2 w-full rounded-full bg-[#ECF6F4] overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-[#DF4F52] transition-all duration-300"
+                                style={{ width: `${pctDespesas}%` }}
+                              />
+                            </div>
+                          </div>
+
+                          {metrics.totalEmprestimosDevolvidos > 0 && (
+                            <p className="text-[11px] text-[#748598] tabular-nums">
+                              Inclui abatimento de{' '}
+                              {formatCurrencyBRL(metrics.totalEmprestimosDevolvidos)} em devoluções
+                              de empréstimo no saldo atual.
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })()}
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[#C6D2D0]/50">
