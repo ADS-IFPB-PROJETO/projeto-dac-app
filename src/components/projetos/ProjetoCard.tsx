@@ -38,11 +38,15 @@ export function ProjetoCard({
           <div className="w-10 h-10 rounded-[10px] bg-[#ECF6F4] flex items-center justify-center text-[#0F273D] shrink-0">
             <FolderKanban size={20} />
           </div>
-          <h3
-            className="font-semibold text-base text-[#0F273D] line-clamp-2 leading-snug"
-            title={projeto.nome}
-          >
-            {projeto.nome}
+          <h3 className="font-semibold text-base text-[#0F273D] line-clamp-2 leading-snug">
+            <button
+              type="button"
+              onClick={() => onView(projeto.id)}
+              className="text-left hover:text-[#16736A] hover:underline transition-colors cursor-pointer"
+              title={projeto.nome}
+            >
+              {projeto.nome}
+            </button>
           </h3>
         </div>
 
