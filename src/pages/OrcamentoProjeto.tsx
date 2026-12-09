@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Layers,
@@ -100,6 +100,7 @@ export function OrcamentoProjeto() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const editFormRef = useRef<HTMLElement>(null);
 
   const carregarDados = useCallback(async () => {
     if (!id) return;
@@ -218,6 +219,9 @@ export function OrcamentoProjeto() {
     setValorPrevisto(item.tipoItem === 'LEAF' ? String(item.valorPrevisto ?? '') : '');
     setErrorMsg(null);
     setSuccessMsg(null);
+    requestAnimationFrame(() => {
+      editFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -415,7 +419,10 @@ export function OrcamentoProjeto() {
 
         {/* 3.2. Formulário de Adição / Edição de Rubrica (apenas OWNER) */}
         {permissions.canManageBudget && (
-          <section className="bg-white border border-[#C6D2D0] rounded-xl p-5 sm:p-6">
+          <section
+            ref={editFormRef}
+            className="bg-white border border-[#C6D2D0] rounded-xl p-5 sm:p-6 scroll-mt-4"
+          >
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <Layers size={18} strokeWidth={1.75} className="text-[#0F273D]" />
@@ -438,6 +445,7 @@ export function OrcamentoProjeto() {
                 <select
                   value={tipoItem}
                   onChange={(e) => setTipoItem(e.target.value as TipoItemOrcamento)}
+                  disabled={editingId !== null}
                   className="w-full bg-white border border-[#C6D2D0] rounded-lg px-3 py-2 text-sm text-[#0F273D] focus:outline-none focus:border-[#0F273D]"
                 >
                   <option value="LEAF">Item Folha (Executável)</option>

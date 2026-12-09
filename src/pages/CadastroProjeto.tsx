@@ -18,7 +18,12 @@ import {
   listarProjetos,
   StatusProjeto,
 } from '@/services/projetos';
-import { criarItemOrcamento } from '@/services/orcamento';
+import {
+  atualizarItemOrcamento,
+  criarItemOrcamento,
+  deletarItemOrcamento,
+  listarItensOrcamento,
+} from '@/services/orcamento';
 import { associarMembroProjeto, listarUsuarios, PapelProjeto, UsuarioResumoDto } from '@/services/membros';
 
 type PapelMembro = Exclude<PapelProjeto, 'OWNER'>;
@@ -58,6 +63,7 @@ export function CadastroProjeto() {
   const [papelSelecionado, setPapelSelecionado] = useState<PapelMembro>('MEMBER');
   const [membros, setMembros] = useState<MembroSelecionado[]>([]);
   const [rubricas, setRubricas] = useState<RubricaNode[]>([]);
+  const [rubricasOriginaisIds, setRubricasOriginaisIds] = useState<number[]>([]);
 
   const [loadingDados, setLoadingDados] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -95,7 +101,10 @@ export function CadastroProjeto() {
     async function carregarProjeto() {
       setLoadingDados(true);
       try {
-        const projeto = await buscarProjetoPorId(id!);
+        const [projeto, itensPage] = await Promise.all([
+          buscarProjetoPorId(id!),
+          listarItensOrcamento(id!, 100),
+        ]);
         if (!active) return;
         setNome(projeto.nome);
         setFinanciador(projeto.financiador);
@@ -103,6 +112,45 @@ export function CadastroProjeto() {
         setDataInicio(projeto.dataInicio);
         setDataFim(projeto.dataFim);
         setDescricao(projeto.descricao);
+
+        const itens = itensPage.content ?? [];
+        setRubricasOriginaisIds(itens.map((item) => item.idOrcamento));
+
+        const mapearNo = (
+          item: (typeof itens)[number],
+          numeracao: string,
+          filhos: (typeof itens)[number][]
+        ): RubricaNode => ({
+          localId: `server-${item.idOrcamento}`,
+          serverId: item.idOrcamento,
+          rubricaCodigo: item.rubrica,
+          descricao: item.descricao || item.rubrica,
+          valorPrevisto:
+            item.tipoItem === 'LEAF'
+              ? String(item.valorPrevisto ?? '').replace('.', ',')
+              : '',
+          isOpen: filhos.length > 0,
+          filhas: filhos.map((filho, index) =>
+            mapearNo(
+              filho,
+              `${numeracao}${index + 1}.`,
+              itens.filter((candidate) => candidate.parentId === filho.idOrcamento)
+            )
+          ),
+        });
+
+        const raizes = itens.filter(
+          (item) => item.parentId === null || item.parentId === undefined
+        );
+        setRubricas(
+          raizes.map((item, index) =>
+            mapearNo(
+              item,
+              `${index + 1}.`,
+              itens.filter((candidate) => candidate.parentId === item.idOrcamento)
+            )
+          )
+        );
       } catch {
         if (active) {
           setErro('Não foi possível carregar os dados do projeto para edição.');
@@ -243,9 +291,71 @@ export function CadastroProjeto() {
 
       if (isEditing && id) {
         const atualizado = await atualizarProjeto(id, payload);
-        if (rubricas.length > 0) {
-          await salvarArvoreRubricas(atualizado.id, rubricas, '', null);
+
+        const idsDesejados = new Set<number>();
+        const coletarIds = (nodes: RubricaNode[]) => {
+          for (const node of nodes) {
+            if (node.serverId) idsDesejados.add(node.serverId);
+            coletarIds(node.filhas);
+          }
+        };
+        coletarIds(rubricas);
+
+        const sincronizarArvore = async (
+          nodes: RubricaNode[],
+          prefix: string,
+          parentId: number | null
+        ): Promise<void> => {
+          for (let i = 0; i < nodes.length; i++) {
+            const node = nodes[i];
+            const numeracao = `${prefix}${i + 1}.`;
+            const isComposite = node.filhas.length > 0;
+            const valorLeaf = isComposite
+              ? 0
+              : Number(node.valorPrevisto.replace(',', '.')) || 0;
+            const dto = {
+              rubrica: node.rubricaCodigo || numeracao,
+              descricao: node.descricao.trim(),
+              tipoItem: isComposite ? ('COMPOSITE' as const) : ('LEAF' as const),
+              valorPrevisto: isComposite ? null : valorLeaf,
+              parentId,
+            };
+
+            let itemId = node.serverId;
+            if (itemId) {
+              await atualizarItemOrcamento(itemId, dto);
+            } else {
+              const criado = await criarItemOrcamento(atualizado.id, dto);
+              itemId = criado.idOrcamento;
+            }
+
+            if (isComposite) {
+              await sincronizarArvore(node.filhas, numeracao, itemId ?? null);
+            }
+          }
+        };
+
+        await sincronizarArvore(rubricas, '', null);
+
+        const idsRemovidos = rubricasOriginaisIds.filter(
+          (itemId) => !idsDesejados.has(itemId)
+        );
+        for (let pass = 0; pass < 3; pass++) {
+          for (const itemId of [...idsRemovidos]) {
+            try {
+              await deletarItemOrcamento(itemId);
+              idsRemovidos.splice(idsRemovidos.indexOf(itemId), 1);
+            } catch {
+              // A próxima tentativa remove itens compostos depois dos filhos.
+            }
+          }
         }
+        if (idsRemovidos.length > 0) {
+          throw new Error(
+            'Não foi possível remover todas as rubricas excluídas. Verifique os itens vinculados.'
+          );
+        }
+
         navigate(`/projetos/${atualizado.id}`);
       } else {
         const membrosParaAssociar = [...membros];

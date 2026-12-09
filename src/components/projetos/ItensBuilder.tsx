@@ -16,6 +16,8 @@ import { formatCurrencyBRL } from '@/utils/formatters';
 
 export interface RubricaNode {
   localId: string;
+  serverId?: number;
+  rubricaCodigo?: string;
   descricao: string;
   valorPrevisto: string; // string controlada para input numérico
   isOpen: boolean;
