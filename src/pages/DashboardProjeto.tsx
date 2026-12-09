@@ -212,7 +212,7 @@ const MOCK_EXTRATO: ExtratoEmprestimoResDto = {
 function getProjectHealthBadge(
   dataFim: string | undefined,
   saldoDisponivel: number,
-  orcamentoTotal: number
+  totalRecursos: number
 ): { label: string; variant: 'success' | 'warning' | 'danger' | 'neutral' } {
   if (saldoDisponivel < 0) {
     return { label: 'Orçamento Estourado', variant: 'danger' };
@@ -221,7 +221,7 @@ function getProjectHealthBadge(
   if (dataFim && dataFim < hoje) {
     return { label: 'Encerrado', variant: 'neutral' };
   }
-  if (orcamentoTotal > 0 && saldoDisponivel / orcamentoTotal <= 0.15) {
+  if (totalRecursos > 0 && saldoDisponivel / totalRecursos <= 0.15) {
     return { label: 'Em Atenção', variant: 'warning' };
   }
   return { label: 'Ativo · No Prazo', variant: 'success' };
@@ -467,8 +467,8 @@ export function DashboardProjeto({ initialOpenMembros = false }: { initialOpenMe
   const saldoTone: KpiTone = useMemo(() => {
     if (metrics.saldoDisponivel < 0) return 'danger';
     if (
-      metrics.orcamentoPrevisto > 0 &&
-      metrics.saldoDisponivel / metrics.orcamentoPrevisto <= 0.15
+      metrics.totalRecursos > 0 &&
+      metrics.saldoDisponivel / metrics.totalRecursos <= 0.15
     ) {
       return 'warning';
     }
@@ -478,7 +478,7 @@ export function DashboardProjeto({ initialOpenMembros = false }: { initialOpenMe
   const healthBadge = getProjectHealthBadge(
     projeto?.dataFim,
     metrics.saldoDisponivel,
-    metrics.orcamentoPrevisto
+    metrics.totalRecursos
   );
 
   const percentualExecucao =
@@ -653,7 +653,7 @@ export function DashboardProjeto({ initialOpenMembros = false }: { initialOpenMe
                 subtitle={
                   metrics.totalRemessas > 0
                     ? `Inclui ${formatCurrencyBRL(metrics.totalRemessas)} em remessas`
-                    : 'Orçamento + entradas - saídas'
+                    : 'Entradas recebidas - saídas'
                 }
                 icon={<Wallet size={18} strokeWidth={1.75} />}
                 tone={saldoTone}

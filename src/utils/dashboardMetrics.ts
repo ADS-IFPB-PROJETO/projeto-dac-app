@@ -57,7 +57,9 @@ export function calcularMetricasDashboard(params: {
   const saldoDevedorEmprestimos =
     extrato?.saldoDevedor ?? Math.max(0, totalEmprestimosRecebidos - totalEmprestimosDevolvidos);
 
-  const totalRecursos = orcamentoPrevisto + totalRemessas + totalEmprestimosRecebidos;
+  // O orçamento previsto é planejamento, não dinheiro disponível em caixa.
+  // O saldo real considera somente entradas efetivamente recebidas.
+  const totalRecursos = totalRemessas + totalEmprestimosRecebidos;
   const totalSaidas = totalExecutado + totalEmprestimosDevolvidos;
   const saldoDisponivel = totalRecursos - totalSaidas;
 
@@ -81,22 +83,17 @@ export function calcularMetricasDashboard(params: {
 export function calcularExecucaoOrcamentariaSlices(
   metrics: DashboardMetrics
 ): ExecucaoOrcamentariaChartData {
-  const totalPrevistoItens = metrics.baseItens.reduce(
-    (acc, item) => acc + Math.max(0, item.valorPrevisto || 0),
-    0
-  );
-  const orcamentoBase = Math.max(metrics.orcamentoPrevisto, totalPrevistoItens);
   const gasto = Math.max(0, metrics.totalExecutado);
-  const disponivel = Math.max(0, orcamentoBase - gasto);
-  const isExtrapolado = orcamentoBase > 0 && gasto > orcamentoBase;
+  const disponivel = Math.max(0, metrics.saldoDisponivel);
+  const isExtrapolado = metrics.saldoDisponivel < 0;
 
   return {
     slices: [
       { id: 'gasto', label: 'Já gasto', value: gasto, color: '#2CE078' },
       { id: 'disponivel', label: 'Disponível', value: disponivel, color: '#C6D2D0' },
     ],
-    centerLabel: isExtrapolado ? 'Total Gasto' : 'Orçamento',
-    centerTotal: isExtrapolado ? gasto : orcamentoBase,
+    centerLabel: isExtrapolado ? 'Saldo Insuficiente' : 'Saldo disponível',
+    centerTotal: isExtrapolado ? gasto : disponivel,
     isExtrapolado,
   };
 }
@@ -107,12 +104,6 @@ export function calcularExecucaoOrcamentariaSlices(
  */
 export function calcularFontesRecursoSlices(metrics: DashboardMetrics): DonutSlice[] {
   return [
-    {
-      id: 'orcamento',
-      label: 'Orçamento Base',
-      value: metrics.orcamentoPrevisto,
-      color: '#0F273D',
-    },
     {
       id: 'remessas',
       label: 'Remessas / Aportes',
