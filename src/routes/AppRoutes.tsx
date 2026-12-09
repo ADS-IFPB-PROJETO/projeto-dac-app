@@ -7,6 +7,7 @@ import { NovaMovimentacao } from "@/pages/NovaMovimentacao";
 import { OrcamentoProjeto } from "@/pages/OrcamentoProjeto";
 import { Perfil } from "@/pages/Perfil";
 import { ProjetosHub } from "@/pages/ProjetosHub";
+import { RedefinirSenha } from "@/pages/RedefinirSenha";
 import { PrivateRoute } from "@/components/layout/PrivateRoute";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
@@ -16,6 +17,8 @@ export function AppRoutes() {
       <Routes>
         <Route path="/cadastro" element={<CadastroUsuario />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/redefinir-senha" element={<RedefinirSenha />} />
+        <Route path="/redefinir-senha/:token" element={<RedefinirSenha />} />
 
         <Route element={<PrivateRoute />}>
           <Route path="/" element={<Navigate to="/projetos" replace />} />
