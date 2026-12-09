@@ -4,9 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { Topbar } from '@/components/layout/Topbar';
 import { ProjetoCard, ProjetoCardItem, ProjetoStatus } from '@/components/projetos/ProjetoCard';
 import { Button } from '@/components/ui/Button';
-import { listarProjetos } from '@/services/projetos';
+import { listarProjetosSouDono, listarProjetosSouMembro, ProjetoResDto } from '@/services/projetos';
 import { listarMembrosProjeto } from '@/services/membros';
-import { api } from '@/services/api';
 
 type VinculoTab = 'meus' | 'membro';
 type StatusFilter = 'Todos' | ProjetoStatus;
@@ -119,49 +118,50 @@ export function ProjetosHub() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('Todos');
   const [sortOrder, setSortOrder] = useState<SortOrder>('recentes');
 
-  const [projetos, setProjetos] = useState<ProjetoCardItem[]>(MOCK_PROJETOS);
-  const [currentUserId, setCurrentUserId] = useState<number>(() => getFallbackUserId());
+  const [projetosDono, setProjetosDono] = useState<ProjetoCardItem[]>(MOCK_PROJETOS);
+  const [projetosMembro, setProjetosMembro] = useState<ProjetoCardItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [usingMock, setUsingMock] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
 
+    async function mapearProjetos(lista: ProjetoResDto[]): Promise<ProjetoCardItem[]> {
+      const membrosPorProjeto = await Promise.all(
+        lista.map((p) => listarMembrosProjeto(p.id).catch(() => []))
+      );
+      return lista.map((p, index) => ({
+        ...p,
+        status: inferStatus(p.dataFim),
+        tipo: p.financiador || 'Projeto',
+        membrosIniciais: membrosPorProjeto[index].map((m) => getInitials(m.nome)),
+      }));
+    }
+
     async function carregar() {
       try {
         setLoading(true);
-        const [res, meRes] = await Promise.all([
-          listarProjetos(),
-          api.get<{ id: number }>('/v1/usuarios/me').catch(() => null),
+        const [donoRes, membroRes] = await Promise.all([
+          listarProjetosSouDono(),
+          listarProjetosSouMembro(),
         ]);
         if (!isMounted) return;
 
-        if (meRes?.data?.id) {
-          setCurrentUserId(meRes.data.id);
-        }
+        const [itensDono, itensMembro] = await Promise.all([
+          mapearProjetos(donoRes?.content ?? []),
+          mapearProjetos(membroRes?.content ?? []),
+        ]);
+        if (!isMounted) return;
 
-        if (res?.content && res.content.length > 0) {
-          const membrosPorProjeto = await Promise.all(
-            res.content.map((p) => listarMembrosProjeto(p.id).catch(() => []))
-          );
-          if (!isMounted) return;
-
-          const itens: ProjetoCardItem[] = res.content.map((p, index) => ({
-            ...p,
-            status: inferStatus(p.dataFim),
-            tipo: p.financiador || 'Projeto',
-            membrosIniciais: membrosPorProjeto[index].map((m) => getInitials(m.nome)),
-          }));
-          setProjetos(itens);
-          setUsingMock(false);
-        } else {
-          setProjetos(MOCK_PROJETOS);
-          setUsingMock(true);
-        }
+        setProjetosDono(itensDono);
+        setProjetosMembro(itensMembro);
+        setUsingMock(false);
       } catch {
         if (!isMounted) return;
         // Fallback resiliente para exibição do layout mesmo sem backend rodando
-        setProjetos(MOCK_PROJETOS);
+        const fallbackUserId = getFallbackUserId();
+        setProjetosDono(MOCK_PROJETOS.filter((p) => p.usuarioId === fallbackUserId));
+        setProjetosMembro(MOCK_PROJETOS.filter((p) => p.usuarioId !== fallbackUserId));
         setUsingMock(true);
       } finally {
         if (isMounted) setLoading(false);
@@ -175,13 +175,8 @@ export function ProjetosHub() {
   }, []);
 
   const filteredProjetos = useMemo(() => {
-    return projetos
-      .filter((p) => {
-        if (tab === 'meus') {
-          return p.usuarioId === currentUserId;
-        }
-        return p.usuarioId !== currentUserId;
-      })
+    const base = tab === 'meus' ? projetosDono : projetosMembro;
+    return base
       .filter((p) => {
         if (statusFilter === 'Todos') return true;
         return p.status === statusFilter;
@@ -203,7 +198,7 @@ export function ProjetosHub() {
         }
         return 0;
       });
-  }, [projetos, tab, search, statusFilter, sortOrder, currentUserId]);
+  }, [projetosDono, projetosMembro, tab, search, statusFilter, sortOrder]);
 
   return (
     <div className="min-h-screen bg-[#ECF6F4] flex flex-col">

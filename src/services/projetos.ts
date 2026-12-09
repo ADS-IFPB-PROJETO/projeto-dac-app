@@ -44,6 +44,22 @@ export async function listarProjetos(token?: string): Promise<PageResponse<Proje
   return response.data;
 }
 
+export async function listarProjetosSouDono(): Promise<PageResponse<ProjetoResDto>> {
+  const response = await api.get<PageResponse<ProjetoResDto>>('/v1/projetos/sou-dono', {
+    params: { size: 50, sort: 'nome,asc' },
+  });
+
+  return response.data;
+}
+
+export async function listarProjetosSouMembro(): Promise<PageResponse<ProjetoResDto>> {
+  const response = await api.get<PageResponse<ProjetoResDto>>('/v1/projetos/sou-membro', {
+    params: { size: 50, sort: 'nome,asc' },
+  });
+
+  return response.data;
+}
+
 export async function buscarProjetoPorId(id: string | number): Promise<ProjetoResDto> {
   const response = await api.get<ProjetoResDto>(`/v1/projetos/${id}`);
   return response.data;
