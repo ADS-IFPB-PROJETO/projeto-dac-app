@@ -260,7 +260,6 @@ export function CadastroProjeto() {
   return (
     <div className="min-h-screen bg-[#ECF6F4] flex flex-col">
       <Topbar
-        userName="João Silva"
         searchQuery=""
         onSearchChange={() => { }}
       />

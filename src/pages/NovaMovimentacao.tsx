@@ -213,7 +213,7 @@ export function NovaMovimentacao() {
 
   return (
     <div className="min-h-screen bg-[#ECF6F4] flex flex-col">
-      <Topbar userName="João Silva" />
+      <Topbar />
 
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">

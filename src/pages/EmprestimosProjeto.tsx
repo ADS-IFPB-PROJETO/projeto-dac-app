@@ -253,7 +253,7 @@ export function EmprestimosProjeto() {
 
   return (
     <div className="min-h-screen bg-[#ECF6F4] flex flex-col">
-      <Topbar userName="João Silva" />
+      <Topbar />
 
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
         {/* Cabeçalho */}
@@ -452,8 +452,13 @@ export function EmprestimosProjeto() {
                         <td className="py-3 px-4">
                           <p className="font-medium text-[#0F273D]">{emp.credor}</p>
                           {emp.descricao && (
-                            <p className="text-xs text-[#748598] truncate max-w-xs">
+                            <p className="text-xs text-[#748598] truncate max-w-xs" title={emp.descricao}>
                               {emp.descricao}
+                            </p>
+                          )}
+                          {emp.observacoes && (
+                            <p className="text-xs text-[#748598]/85 italic truncate max-w-xs" title={emp.observacoes}>
+                              Obs.: {emp.observacoes}
                             </p>
                           )}
                         </td>

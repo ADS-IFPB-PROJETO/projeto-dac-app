@@ -325,7 +325,7 @@ export function OrcamentoProjeto() {
 
   return (
     <div className="min-h-screen bg-[#ECF6F4] flex flex-col">
-      <Topbar userName="João Silva" />
+      <Topbar />
 
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
         {/* 3.1. Cabeçalho Consolidado */}
