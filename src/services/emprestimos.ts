@@ -42,6 +42,7 @@ export interface DevolucaoResDto {
   valor: number;
   dataDevolucao: string;
   descricao: string;
+  dataLancamento: string;
 }
 
 export async function listarEmprestimosProjeto(
