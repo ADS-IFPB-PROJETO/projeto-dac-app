@@ -248,20 +248,42 @@ export function CadastroProjeto() {
         }
         navigate(`/projetos/${atualizado.id}`);
       } else {
-        await cadastrarProjeto(payload);
-        if (rubricas.length > 0 || membros.length > 0) {
-          const page = await listarProjetos();
-          const projetoCriado = page.content.find(
-            (p) => p.nome === payload.nome && p.dataInicio === payload.dataInicio
-          );
-          if (projetoCriado) {
+        const membrosParaAssociar = [...membros];
+        if (
+          usuarioSelecionado &&
+          !membrosParaAssociar.some((m) => m.id === usuarioSelecionado.id)
+        ) {
+          membrosParaAssociar.push({
+            ...usuarioSelecionado,
+            papel: papelSelecionado,
+          });
+        }
+
+        const criado = await cadastrarProjeto(payload);
+        if (rubricas.length > 0 || membrosParaAssociar.length > 0) {
+          let projetoId =
+            criado && typeof criado === 'object' && 'id' in criado
+              ? criado.id
+              : undefined;
+
+          if (!projetoId) {
+            const page = await listarProjetos();
+            const matches = page.content.filter(
+              (p) =>
+                p.nome.trim() === payload.nome &&
+                (!p.dataInicio || p.dataInicio.startsWith(payload.dataInicio))
+            );
+            projetoId = matches.sort((a, b) => b.id - a.id)[0]?.id;
+          }
+
+          if (projetoId) {
             if (rubricas.length > 0) {
-              await salvarArvoreRubricas(projetoCriado.id, rubricas, '', null);
+              await salvarArvoreRubricas(projetoId, rubricas, '', null);
             }
-            if (membros.length > 0) {
+            if (membrosParaAssociar.length > 0) {
               await Promise.all(
-                membros.map((m) =>
-                  associarMembroProjeto(projetoCriado.id, {
+                membrosParaAssociar.map((m) =>
+                  associarMembroProjeto(projetoId, {
                     usuarioId: m.id,
                     papel: m.papel,
                   })
