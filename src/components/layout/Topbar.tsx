@@ -113,7 +113,7 @@ export function Topbar({
               type="text"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Pesquisar projetos, coordenadores ou órgãos..."
+              placeholder="Pesquisar projetos..."
               className="w-full bg-white/10 hover:bg-white/15 focus:bg-white text-white focus:text-[#0F273D] placeholder-[#748598] text-sm rounded-lg pl-9 pr-3 py-1.5 border border-transparent focus:border-white/20 transition-all outline-none"
             />
           </div>

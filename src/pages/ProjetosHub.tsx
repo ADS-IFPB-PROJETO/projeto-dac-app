@@ -218,7 +218,7 @@ export function ProjetosHub() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-[#0F273D] font-display tracking-tight">
-              Projetos e Convênios
+              Projetos
             </h1>
             <p className="text-sm text-[#748598] mt-1">
               Gerencie seus editais, serviços terceirizados, vigências e orçamentos.
