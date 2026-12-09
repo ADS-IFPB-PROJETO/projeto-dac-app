@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Plus, Search, Trash2, Users } from 'lucide-react';
 
@@ -62,6 +62,13 @@ export function CadastroProjeto() {
   const [loadingDados, setLoadingDados] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const erroRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (erro) {
+      erroRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [erro]);
 
   useEffect(() => {
     let active = true;
@@ -300,7 +307,10 @@ export function CadastroProjeto() {
         </div>
 
         {erro && (
-          <div className="mb-6 bg-[#DF4F52]/10 border border-[#DF4F52] text-[#DF4F52] text-sm rounded-lg px-4 py-3">
+          <div
+            ref={erroRef}
+            className="mb-6 bg-[#DF4F52]/10 border border-[#DF4F52] text-[#DF4F52] text-sm rounded-lg px-4 py-3"
+          >
             {erro}
           </div>
         )}
