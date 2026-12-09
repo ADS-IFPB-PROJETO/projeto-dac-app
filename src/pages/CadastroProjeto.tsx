@@ -19,9 +19,14 @@ import {
   StatusProjeto,
 } from '@/services/projetos';
 import { criarItemOrcamento } from '@/services/orcamento';
-import { listarUsuarios, UsuarioResumoDto } from '@/services/membros';
+import { associarMembroProjeto, listarUsuarios, PapelProjeto, UsuarioResumoDto } from '@/services/membros';
 
-type PapelMembro = 'Gestor' | 'Editor' | 'Visualizador';
+type PapelMembro = Exclude<PapelProjeto, 'OWNER'>;
+
+const PAPEL_LABELS: Record<PapelMembro, string> = {
+  MEMBER: 'Membro',
+  VIEWER: 'Visualizador',
+};
 
 interface MembroSelecionado extends UsuarioResumoDto {
   papel: PapelMembro;
@@ -50,7 +55,7 @@ export function CadastroProjeto() {
   const [usuariosDisponiveis, setUsuariosDisponiveis] = useState<UsuarioResumoDto[]>([]);
   const [buscaUsuario, setBuscaUsuario] = useState('');
   const [usuarioSelecionado, setUsuarioSelecionado] = useState<UsuarioResumoDto | null>(null);
-  const [papelSelecionado, setPapelSelecionado] = useState<PapelMembro>('Editor');
+  const [papelSelecionado, setPapelSelecionado] = useState<PapelMembro>('MEMBER');
   const [membros, setMembros] = useState<MembroSelecionado[]>([]);
   const [rubricas, setRubricas] = useState<RubricaNode[]>([]);
 
@@ -237,13 +242,25 @@ export function CadastroProjeto() {
         navigate(`/projetos/${atualizado.id}`);
       } else {
         await cadastrarProjeto(payload);
-        if (rubricas.length > 0) {
+        if (rubricas.length > 0 || membros.length > 0) {
           const page = await listarProjetos();
           const projetoCriado = page.content.find(
             (p) => p.nome === payload.nome && p.dataInicio === payload.dataInicio
           );
           if (projetoCriado) {
-            await salvarArvoreRubricas(projetoCriado.id, rubricas, '', null);
+            if (rubricas.length > 0) {
+              await salvarArvoreRubricas(projetoCriado.id, rubricas, '', null);
+            }
+            if (membros.length > 0) {
+              await Promise.all(
+                membros.map((m) =>
+                  associarMembroProjeto(projetoCriado.id, {
+                    usuarioId: m.id,
+                    papel: m.papel,
+                  })
+                )
+              );
+            }
           }
         }
         navigate('/projetos');
@@ -468,9 +485,13 @@ export function CadastroProjeto() {
                     onChange={(e) => setPapelSelecionado(e.target.value as PapelMembro)}
                     className="w-full h-10 bg-white border border-[#C6D2D0] rounded-lg px-3 text-sm text-[#0F273D] focus:outline-none focus:border-[#0F273D]"
                   >
-                    <option value="Gestor">Gestor</option>
-                    <option value="Editor">Editor</option>
-                    <option value="Visualizador">Visualizador</option>
+                    {(Object.entries(PAPEL_LABELS) as [PapelMembro, string][]).map(
+                      ([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      )
+                    )}
                   </select>
                 </div>
 
@@ -515,7 +536,7 @@ export function CadastroProjeto() {
                         </div>
 
                         <div className="flex items-center gap-3 shrink-0">
-                          <Badge variant="neutral">{membro.papel}</Badge>
+                          <Badge variant="neutral">{PAPEL_LABELS[membro.papel]}</Badge>
                           <button
                             type="button"
                             onClick={() => handleRemoverMembro(membro.id)}
